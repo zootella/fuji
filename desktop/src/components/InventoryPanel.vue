@@ -1,8 +1,9 @@
-<script setup>//the inventory panel, which starts an inventory and shows how it goes; the inventory is inventory.js's, so it outlives the panel
+<script setup>//the inventory panel, which starts an inventory and shows how it goes; the inventory is plastic's inventory.js's, so it outlives the panel
 
 import {computed, onMounted, onBeforeUnmount} from 'vue'
 import {Time, saySize4, sayDuration} from '@zootella/ergo'//small helpers from the ergo project, the same in every language fuji is written in
-import {inventoryProgress, inventoryStop, inventoryOptions, inventoryFolder, inventoryOutput, inventoryRunning, inventoryTrouble, inventoryCounts, inventoryTime, inventorySince, inventoryRun, sayCount, sayRate} from '../brass/inventory.js'
+import {inventoryProgress, inventoryStop} from '../brass/inventory.js'
+import {inventoryOptions, inventoryFolder, inventoryOutput, inventoryRunning, inventoryTrouble, inventoryCounts, inventoryTime, inventorySince, inventoryRun, sayCount, sayRate} from '../plastic/inventory.js'
 import {dialogOpen} from '../brass/dialog.js'
 import {picturesFolder} from '../brass/paths.js'
 import {modelFolder} from '../plastic/model.js'//the folder the sheet shows, where the open box starts
