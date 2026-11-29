@@ -6,6 +6,7 @@ import PaletteButtons from './PaletteButtons.vue'
 import PaletteCrayons from './PaletteCrayons.vue'
 import PaletteAccent from './PaletteAccent.vue'
 import PaletteBrand from './PaletteBrand.vue'
+import PaletteFace from './PaletteFace.vue'
 
 const tabs = [
 	{key: 'theme',   title: 'Theme',         page: PaletteTheme},//every color style.css names
@@ -13,6 +14,7 @@ const tabs = [
 	{key: 'crayons', title: 'Crayon Boxes',  page: PaletteCrayons},//a sample box of crayons picked from each of them
 	{key: 'accent',  title: 'Accent Colors', page: PaletteAccent},//where the accent paints, and the window buttons
 	{key: 'brand',   title: 'Brand Colors',  page: PaletteBrand},//the brand colors first proposed, and the one fuji took
+	{key: 'face',    title: 'Dark Face',     page: PaletteFace},//fuji's window in dark, on each face it has had
 ]
 const chosen = ref(tabs.some(t => t.key == location.hash.slice(1)) ? location.hash.slice(1) : tabs[0].key)
 const showing = computed(() => tabs.find(t => t.key == chosen.value).page)

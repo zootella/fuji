@@ -13,6 +13,7 @@ Its tabs:
 - **Crayon Boxes**, a box of distinct colors picked from each of those palettes by measurement, which `crayon.js` describes.
 - **Accent Colors**, a selection, a toolbar and a menu in each platform's own look, a pane for each platform in each mode.
 - **Brand Colors**, the brand colors first proposed, and the one Fuji took.
+- **Dark Face**, Fuji's window mocked in dark, with a button for each face it has stood on, to judge the other grays on each.
 
 ## How it works
 
@@ -25,6 +26,8 @@ A menu Fuji opens is drawn at the end of the page, outside every pane, where it 
 ## What it found
 
 It is where Fuji's colors were chosen: the face from the file managers' own lists, each platform's look for a selection and for a menu's row under the pointer, and the names that let each be set apart. The colors of the bar's drawings are still open, and the Button Color and Crayon Boxes tabs hold the candidates.
+
+The Dark Face tab settled that the dark face stays the gray AppKit gives a list: the grays Fuji took from Zed read well on it, and a thumbnail's black frame and shadow still show against it. Its contact sheet is also a trial that differs from Fuji's own on purpose, a frame 1 CSS pixel wide, square corners and a flat ground with no dots, each marked in `PaletteFace.vue`, until Fuji's sheet takes them or the trial goes back to matching it.
 
 ## What it needs
 
