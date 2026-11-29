@@ -1,5 +1,5 @@
 import {execFileSync, spawn, spawnSync} from 'node:child_process'
-import {appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs'
+import {appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {basename, join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
@@ -252,6 +252,7 @@ async function walk() {
 		'-v', `${library}:/library:ro`, '-v', `${walkVolumes.target}:/target`, '-v', `${walkVolumes.cargo}:/usr/local/cargo/registry`, '-e', 'CARGO_TARGET_DIR=/target', '-w', '/src',
 		tag, 'bash', '-c', `cp /library/libmpv.so.2 desktop/src-tauri/binaries/ && ln -s libmpv.so.2 desktop/src-tauri/binaries/libmpv.so && cargo build -p ${brandStem}`])
 	let declared = JSON.parse(readFileSync(join(root, 'desktop/src-tauri/tauri.linux.conf.json'), 'utf8')).bundle.linux
+	execFileSync('cp', ['-RL', join(realpathSync(join(root, 'rust/copper/node_modules/@zootella/ergo')), '../..'), join(stage, 'walk-packages')])//what walk.js imports: the folder pnpm keeps ergo in beside links to what it depends on, so a container needs no npm; cp with L, since node's cpSync leaves a link inside the folder a link
 	let profile = join(stage, 'no-landlock.json')//read by docker on this mac, and wiped with the stage
 	writeFileSync(profile, JSON.stringify({defaultAction: 'SCMP_ACT_ALLOW', syscalls: [{names: ['landlock_create_ruleset', 'landlock_add_rule', 'landlock_restrict_self'], action: 'SCMP_ACT_ERRNO', errnoRet: 38}]}))//ENOSYS, as a kernel without landlock answers
 	let results = await Promise.all(walkDistributions.map(distribution => {
@@ -263,7 +264,7 @@ async function walk() {
 			`{ ${install}; } >/dev/null 2>&1 || { echo 'the packages did not install'; exit 1; }`,
 			`. /etc/os-release && echo "$PRETTY_NAME, glibc $(ldd --version | head -1 | awk '{print $NF}'), node $(node --version)"`,
 			'useradd -m walker',
-			'mkdir -p /work/rust/copper /work/rust/steel && cp /src/rust/copper/walk.js /src/rust/copper/package.json /work/rust/copper/ && cp -r /src/rust/steel/samples /work/rust/steel/ && chown -R walker /work',
+			'mkdir -p /work/rust/copper /work/rust/steel && cp /src/rust/copper/walk.js /src/rust/copper/package.json /work/rust/copper/ && cp -r /src/walk-packages /work/rust/copper/node_modules && cp -r /src/rust/steel/samples /work/rust/steel/ && chown -R walker /work',
 			`su walker -s /bin/bash -c 'cd /work && LD_LIBRARY_PATH=/library FUJI=/target/debug/${brandStem} WALK_MANY=/usr/share WALK_BIG=/target node rust/copper/walk.js'`,//the container's own files for the walk's two big trees, since the stage carries no node_modules
 		].join(' && ')
 		let seccomp = distribution.landlock === false ? `seccomp=${profile}` : 'seccomp=unconfined'
