@@ -27,7 +27,7 @@ A menu Fuji opens is drawn at the end of the page, outside every pane, where it 
 
 It is where Fuji's colors were chosen: the face from the file managers' own lists, each platform's look for a selection and for a menu's row under the pointer, and the names that let each be set apart. The colors of the bar's drawings are still open, and the Button Color and Crayon Boxes tabs hold the candidates.
 
-The Dark Face tab settled that the dark face stays the gray AppKit gives a list: the grays Fuji took from Zed read well on it, and a thumbnail's black frame and shadow still show against it. Its contact sheet is also a trial that differs from Fuji's own on purpose, a frame 1 CSS pixel wide, square corners and a flat ground with no dots, each marked in `PaletteFace.vue`, until Fuji's sheet takes them or the trial goes back to matching it.
+The Dark Face tab settled that the dark face stays the gray AppKit gives a list: the grays Fuji took from Zed read well on it, and a thumbnail's black frame and shadow still show against it. Its contact sheet is where the thumbnail's frame was tried at 1 CSS pixel with square corners before Fuji's sheet took both, and it draws thumbnails by the sheet's own rules in `style.css`, on a flat ground without the sheet's dots.
 
 ## What it needs
 

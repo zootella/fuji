@@ -102,8 +102,8 @@ A state that is a quieter version of its color is a share of it, written as colo
 	--color-text-muted: light-dark(#585858, #afafaf); /* text.muted: text that steps back, like the settings panel's */
 	--color-text-placeholder: light-dark(#808080, #8b8b8b); /* text.placeholder, the same gray as text.disabled: text that says something about a thing rather than being it, like the caption under each thumbnail, and an item that cannot be chosen */
 	--color-text-faint: light-dark(#b5b5b5, #585858); /* editor.line_number, a key that would mean nothing here: the quietest text, like an empty list's None yet */
-	--color-border: light-dark(#c9c9c9, #4b4b4b); /* border: a border, a separator, and the small dots of the sheet's ground, which want this step to show at a pixel across */
-	--color-border-quiet: light-dark(#dfdfdf, #3c3c3c); /* border.variant, the quieter line: the larger dots in the table's ground */
+	--color-border: light-dark(#c9c9c9, #4b4b4b); /* border: a border, a separator */
+	--color-border-quiet: light-dark(#dfdfdf, #3c3c3c); /* border.variant, the quieter line: the dots in the sheet's and the table's ground */
 
 	--color-gray-50:  #fafafa; /* Tailwind's neutral-50 */
 	--color-gray-75:  #f7f7f7;
@@ -298,5 +298,45 @@ Fuji's own type: the character-mode text of every hud, the help panel, the setti
 	.myButton:disabled { /* nothing for it to do yet: quieter, and no hand */
 		color: var(--color-text-faint);
 		cursor: default;
+	}
+}
+
+/* a thumbnail on the contact sheet: its tile, the room around it, and the caption under it; global, since the palette draws the sheet's thumbnails too, by these rules */
+@layer components {
+	.myFlow { /* the paper between two tiles and between a tile and the bucket's edge, which each tile's frame is drawn into */
+		gap: 10px;
+		padding: 8px;
+	}
+	.myTile {
+		display: block; /* a canvas and an img are inline by default, and their baselines would show as a stripe under every row */
+		overflow: clip; /* the picture stays inside its own box, which the engines' stylesheets already say for a canvas and an img and which this says again where the tile is styled, so no rule elsewhere can let an svg paint past it; the line and the shadow around it are myPictureFrame's, drawn outside regardless */
+	}
+	.myCell:hover .myTile {
+		outline-color: var(--color-fuji-brand); /* the tile under the pointer, or under it on its caption, in fuji's cyan, by its frame alone, so nothing about its size or its pixels changes */
+	}
+	.myCaption {
+		width: 0; min-width: 100%; /* as wide as the tile above it and never wider: no width of its own to give the cell, then stretched to the one the tile gave it, so the fit alone still sizes every cell */
+		padding-top: 6px; /* the paper under the frame */
+		color: var(--color-text-placeholder);
+		cursor: default; /* the arrow rather than the text beam, as a file manager shows over a file's name */
+	}
+	.myCaptionLine {
+		min-height: 1lh; /* a line tall even with nothing in it, like the size of a picture not yet loaded or refused, so every caption keeps the same height */
+		white-space: pre; overflow: hidden; /* one line, cut off at the tile's right edge where the tile is narrower than the words; pre rather than nowrap, which also never wraps but keeps every space, so a filename shows each of its spaces, thin as every space in a caption is */
+		mask-image: linear-gradient(to right, black calc(100% - 2px), transparent); /* and melted over the last 2 css pixels, so a letter cut in half fades out rather than looking broken; on the line's box rather than the overflow, so a short line ending right there fades a little too, which is the price of doing it without script */
+	}
+}
+
+/* what the sheet and the table share, so a change to one is a change to both: the line and the shadow around a picture, which a thumbnail and the table's card both carry, and the paper under them; global, since each view names them */
+@layer components {
+	.myPictureFrame {
+		outline: 1px solid var(--color-fuji-frame); /* an outline rather than a border, which takes its width from inside the box: around a thumbnail that would resample the canvas into what was left, and around the table's card it would leave the image short of the card. An outline takes no room */
+		outline-offset: 0; /* drawn just outside the edge, so every pixel of the picture shows */
+		box-shadow: 4px 4px 12px var(--color-fuji-shade); /* one wide soft shadow, lit from the top left, since the line already draws the crisp edge. Painted outside the box and taking no room, so a canvas is blitted exactly as before. box-shadow rather than a drop-shadow filter, because filter on a picture is the gamma lens's, in Shell.vue */
+	}
+	.myPaper { /* the ground under pictures: the face, with large dots far apart in the quiet line's gray, which show through whatever a picture leaves clear */
+		background-color: var(--color-face);
+		background-image: radial-gradient(circle at center, var(--color-border-quiet) 49.5px, transparent 50.5px); /* a css pixel from the gray to clear, so the circle's edge is smooth */
+		background-size: 400px 400px;
 	}
 }

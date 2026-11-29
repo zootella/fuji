@@ -133,7 +133,7 @@ export function rasterToggle() {
 <div class="breakout">
 
 ```html
-<div ref="cardRef" class="myCard myShadow myDry myWillChangeTransform bg-well" :class="{myRaster: raster}">
+<div ref="cardRef" class="myCard myPictureFrame myDry myWillChangeTransform" :class="{myRaster: raster}">
 ```
 
 </div>

@@ -111,13 +111,13 @@ const tiles = Array.from({length: 96}, (_, i) => {//thumbnails of many shapes, e
 	</div>
 
 	<h2>The contact sheet</h2>
-	<p>Thumbnails with nothing in them, as a picture that is all clear pixels shows, so the sheet's ground comes through each one and its frame and its shadow are all there is to see. The frame is fuji-frame, {{paletteValue('fuji-frame', 'dark')}} in dark, 1 css pixel wide and square at its corners here on trial, where fuji's is 2 wide and rounded, and the shadow fuji-shade, {{paletteValue('fuji-shade', 'dark')}}. The ground is the face alone, flat.</p>
+	<p>Thumbnails with nothing in them, as a picture that is all clear pixels shows, so the sheet's ground comes through each one and its frame and its shadow are all there is to see. The tile, its frame, its shadow and its caption are drawn by the sheet's own rules in <span class="myFixedWidth">style.css</span>: the frame is fuji-frame, {{paletteValue('fuji-frame', 'dark')}} in dark, and the shadow fuji-shade, {{paletteValue('fuji-shade', 'dark')}}. The ground is the face alone, flat.</p>
 	<div class="myChoices">
 		<button v-for="f in faces" :key="f.value" class="myButton" :aria-pressed="f.value == chosen" @click="choose(f.value)"><span class="myFixedWidth">{{f.value}}</span> {{f.from}}<template v-if="f.value == today">, the stylesheet's now</template></button>
 	</div>
-	<div class="mySheet mySans">
+	<div class="mySheet myFlow mySans">
 		<div v-for="(t, i) in tiles" :key="i" class="myCell">
-			<div class="myTile" :style="{width: t.css.x + 'px', height: t.css.y + 'px'}"></div>
+			<div class="myTile myPictureFrame" :style="{width: t.css.x + 'px', height: t.css.y + 'px'}"></div>
 			<div class="myCaption mySans"><div class="myCaptionLine">{{t.name}}</div><div class="myCaptionLine">{{t.details}}</div></div>
 		</div>
 	</div>
@@ -144,11 +144,7 @@ const tiles = Array.from({length: 96}, (_, i) => {//thumbnails of many shapes, e
 .myLineQuiet { border-top: 1px solid var(--color-border-quiet) }
 .myButtons { display: flex; gap: 4px; margin-top: 4px }
 .myPanelNote { padding: 8px 12px }
-.mySheet { color-scheme: dark; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 8px; align-content: flex-start; min-height: 720px; border: 1px solid var(--color-border); background-color: var(--color-face) } /* the face alone, flat, with TestFlow.vue's myFlow for the spacing, copied; as tall as the window above, so the thumbnails stand in a field of the face */
+.mySheet { color-scheme: dark; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; min-height: 720px; border: 1px solid var(--color-border); background-color: var(--color-face) } /* the face alone, flat, as tall as the window above, so the thumbnails stand in a field of the face; the spacing, the tiles and the captions are style.css's own, by the classes TestFlow.vue gives them */
 .myCell { display: flex; flex-direction: column }
-.myTile { outline: 1px solid var(--color-fuji-frame); outline-offset: 0; box-shadow: 4px 4px 12px var(--color-fuji-shade) } /* TestFlow.vue's myTile, copied, then changed here on trial: the frame 1 css pixel wide where fuji's is 2, and square corners where fuji's are rounded */
-.myCell:hover .myTile { outline-color: var(--color-fuji-brand) }
-.myCaption { width: 0; min-width: 100%; padding-top: 6px; color: var(--color-text-placeholder); cursor: default } /* TestFlow.vue's myCaption and myCaptionLine, copied */
-.myCaptionLine { min-height: 1lh; white-space: pre; overflow: hidden; mask-image: linear-gradient(to right, black calc(100% - 2px), transparent) }
 
 </style>

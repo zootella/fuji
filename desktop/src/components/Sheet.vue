@@ -88,7 +88,7 @@ defineExpose({start, onKey, onResize, onFocus, onDrop, folderOpen})//the same ca
 <template>
 
 <!-- display none destroys the layout box and the scroll position with it, so leaving and returning starts at the top; that is the behaviour wanted for now -->
-<div ref="sheetRoot" class="mySheet w-full h-full overflow-y-auto select-none" @dblclick="onDoubleClick" @contextmenu.prevent="onMenu">
+<div ref="sheetRoot" class="mySheet myPaper w-full h-full overflow-y-auto select-none" @dblclick="onDoubleClick" @contextmenu.prevent="onMenu">
 	<div v-if="!pagerBuckets.length" class="myEmpty myMono w-full h-full flex items-center justify-center">
 		<div class="flex flex-col gap-[1lh]"><!-- Windows and Linux have no menu bar, so until fuji has a toolbar the welcome is their way to the open box and the help -->
 			<p>{{brandName}}</p>
@@ -116,11 +116,7 @@ defineExpose({start, onKey, onResize, onFocus, onDrop, folderOpen})//the same ca
 </template>
 <style scoped>
 
-.mySheet { /* the sheet's ground: the paper, with small dots that stay put as the thumbnails scroll over them, since a background on the element that scrolls holds still while its contents move. Through the transparent parts of a picture they show, as the table's dots do, which is the picture and which is the ground */
-	background-color: var(--color-face);
-	background-image: radial-gradient(circle at center, var(--color-border) 1px, transparent 1px);
-	background-size: 8px 8px;
-}
+/* the sheet's ground is myPaper, in style.css. Its dots stay put as the thumbnails scroll over them, since a background on the element that scrolls holds still while its contents move */
 .myEmpty {
 	color: var(--color-text-placeholder);
 }

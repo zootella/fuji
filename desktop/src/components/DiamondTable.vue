@@ -258,7 +258,7 @@ function quiver() {
 	//only bother the page if necessary
 	function same(name) { return quiverC && xy(quiverB[name], '==', quiverC[name]) }
 	if (!same('space')) {
-		frameRef.value.style.backgroundPosition = `${quiverB.space.x}px ${quiverB.space.y}px`//the dots ride along with the pan; the stylesheet repeats them every 60px, so the position needs no wrapping to that
+		frameRef.value.style.backgroundPosition = `${quiverB.space.x}px ${quiverB.space.y}px`//the dots ride along with the pan; the stylesheet repeats them, so the position needs no wrapping
 	}
 	if (!same('card1')) {
 		cardRef.value.style.transform = `translate(${quiverB.card1.x}px, ${quiverB.card1.y}px)`
@@ -454,7 +454,7 @@ let here = null//the store's entry for the image on the card, which is where the
 <!-- Frame: single outer div sized to component; handles clicks and has repeating background we'll translate along with the card below -->
 <div
 	ref="frameRef"
-	class="myFrame myDots myWillChangeBackgroundPosition relative w-full h-full overflow-hidden select-none touch-none"
+	class="myFrame myPaper myWillChangeBackgroundPosition relative w-full h-full overflow-hidden select-none touch-none"
 	@contextmenu.prevent
 	@dblclick.prevent="onDoubleClick"
 	@pointerdown="onPointerDown"
@@ -465,7 +465,7 @@ let here = null//the store's entry for the image on the card, which is where the
 	<!-- Card: rectangular image container; drag to pan around in infinite space; caption text is within card but positioned below card. myRaster while r has the picture showing its own pixels as blocks, which the one rule below reads; without it the card and its picture are styled exactly as they always were -->
 	<div
 		ref="cardRef"
-		class="myCard myShadow myDry myWillChangeTransform"
+		class="myCard myPictureFrame myDry myWillChangeTransform"
 		:class="{myRaster: raster}"
 	>
 
@@ -492,7 +492,7 @@ let here = null//the store's entry for the image on the card, which is where the
 	white-space: pre-wrap; /* honor \n and wrap at the container width */
 }
 .myFrame {} /* not using this yet, but it's here */
-.myCard { outline: 1px solid var(--color-fuji-frame) } /* the line around the card, drawn outside its box so the card's width and height are the image's exactly; a border would sit inside them, and the img at 100% resolves against the padding box, leaving the image two pixels short of natural times n. The card itself has no background, so the dots show through whatever a picture leaves transparent, while its line and its shadow, which is drawn only outside the box, frame it as before */
+/* the card's line and shadow are myPictureFrame's, in style.css, and the ground it pans over is myPaper. The card itself has no background, so the paper shows through whatever a picture leaves transparent */
 
 /*
 The image on the card is the store's own element: cache.js makes it, an img the engine decoded or a canvas painted from the imaging library's pixels, and cardShow adopts it into the card. Every rule here holds for both, the stretch to the card, the r key's nearest neighbor and the shell's gamma lens. An element the template did not create never carries this component's data-v attribute, so a plain scoped .myImage rule compiles to .myImage[data-v-...] and can never match it. :deep() compiles to .myCard[data-v-...] .myImage instead, putting the attribute on the card, which the template does own, and reaching the image as a descendant. The error image in the template above is a real template element and matches this rule too.
@@ -517,15 +517,6 @@ Without this the only rule landing on an adopted image was tailwind's own img{ma
 .myWillChangeTransform          { will-change: transform;           }
 .myWillChangeBackgroundPosition { will-change: background-position; } /* with the styles, you get 2 layers in dev tools Layers */
 
-.myDots { /* the ground the card pans over, the paper every view stands on, its dots a step lighter than it in dark and a step darker in light, from the palette in style.css */
-	background-color: var(--color-face);
-	background-image: radial-gradient(circle at center, var(--color-border-quiet) 6px, transparent 6px);
-	background-size: 60px 60px;
-	background-position: 0 0, 30px 30px;
-}
-.myShadow {
-	box-shadow: 4px 4px 12px var(--color-fuji-shade); /* lit from the top left, the same shadow every thumbnail on the sheet casts */
-}
 .myEmbossed {
 	white-space: pre; /* honor \n and overflow the container */
 	color: var(--color-text-faint);
