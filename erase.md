@@ -29,7 +29,15 @@ The article states these as a bulleted list, and the choices fuji makes answer t
 ## Testing
 
 - **No session runs disk_erase or disk_move, on anything, while smoke testing.** The code holds no guard against it, by choice.
+- **erase.rs has no tests.** Open: tests in copper that erase files the test makes itself in a temporary folder, covering the overwrite, the rename and every answer erase can give.
+
+## A downloaded iCloud Drive file
+
+- **Windows and the Mac answer differently.** On Windows every file OneDrive keeps counts as cloud, downloaded or not, so erase removes it without writing over it and answers Cloud. On the Mac a file counts as cloud only while its bytes are not downloaded, by the `SF_DATALESS` flag, so a downloaded iCloud Drive file is written over and answers Erased.
+- **Erased is not true of such a file.** Copies of it already sit on Apple's servers, where no overwrite reaches, and the overwrite is itself uploaded as a new version before the delete follows. Read from the code and untested.
+- **Open: whether the Mac counts every iCloud Drive file as cloud, as Windows counts every OneDrive file**, by asking whether the file is in iCloud Drive at all, `NSURLIsUbiquitousItemKey`, rather than whether its bytes are here.
 
 ## Next
 
 - **The page's Delete, Move to Trash and move across drives**, on the Edit menu, built to the article.
+- **What Move to Trash does on a Windows drive with no Recycle Bin.** There the shell deletes the file for good and says nothing, as `trash.rs` records from Windows 10; the feature decides whether fuji deletes anyway, asks first or refuses.
