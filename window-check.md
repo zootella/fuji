@@ -54,6 +54,22 @@
 - Every change between a window and the whole screen happens behind a cover in the page's background color, so the user never sees a view stretched or squeezed for a frame. The cover lifts as soon as the new view is showing, before a newly chosen picture has decoded.
 - After any change of fullscreen or of the title bar, the keyboard works at once, without a click first.
 
+## Strips in fullscreen from a maximized video window, on Windows (nicknamed "WindowsStrips")
+
+- **What the developer saw.** On the Windows 10 box, a video window that is maximized and then double-clicked into fullscreen shows strips along the top and the bottom that the page does not paint, holding stale pixels. From a window that is not maximized it does not happen, and the contact sheet's window, which keeps its title bar, never shows it. Nobody has looked on Windows 11.
+- **The cause, read and not run.** tao 0.35.3, which the lockfile holds beneath tauri 2.11.5, gives a maximized window without decorations the monitor's work area as its client area, in fullscreen too; the fullscreen essay in `window.rs` has the mechanism. The branch asks nothing about the Windows version, so Windows 11 likely shows the strip as well.
+- **The top strip is unexplained.** The work area differs from the monitor only on the taskbar's side, and tao's pull request 1353, which fixes the cause, describes a strip there and nowhere else. Where the taskbar sits on the Windows 10 box, and how tall each strip is in backing pixels, would say whether the top strip is the same fault.
+- **The fix upstream.** tao 0.37.2 asks about fullscreen first and gives a fullscreen window its whole rectangle. Tauri 2.12.7 is the smallest release that carries it, asking for tao 0.37 and wry 0.57 and keeping gtk at 0.18, so no Linux code needs porting; Tauri 2.13.0 moves Linux to gtk 0.19 and webkit2gtk 3 as well, and the Linux half of `window.rs` with them.
+- **What we decided.** Fuji stays on Tauri 2.11.5 and the strips stay, a small corner, until fuji next takes a new Tauri whole, about once a year, when Tauri 3 is stable or the last Tauri 2 has settled. That test pass sees whether the strips have gone. A security fix in Tauri, tao or wry would be a reason to move sooner.
+- **What an upgrade moves that fuji leans on,** read in tao 0.37.3 and 0.38.0 and wry 0.57.4 and 0.58.2, and not run:
+- The Mac's keyboard at a window's first reveal. wry 0.57.1 stops handing the keyboard to a web view built hidden, and fuji builds every window hidden. The shell reveals its window without focusing the web view after, so a fresh contact sheet would likely take no key until a click; the video window already focuses after its reveal.
+- When the Mac's window changes land. tao 0.37 rewrote its Mac backend and makes a change of title bar, size or position at once where 0.35.3 queued it, which is what the order in `placeWindow` and the two placements in `sheetFromPreview` in `Shell.vue` are built around. Both still read as right, and want looking at.
+- Hidden windows on Windows. tao 0.37 waits to maximize a hidden window until it shows, where `maximizeSheet` is called last because maximizing showed it, and sizes the client area of a hidden window without decorations differently, which touches how the preview fits its picture.
+- The Windows crates. `windows` goes to 0.62 and `webview2-com` to 0.39 beneath Tauri, so `Cargo.toml` asks for `webview2-com` 0.39 and no longer needs the second `windows-core` under the name `webview2-core`, and `window.rs` and `memory.rs` cast with the one that is left.
+- The manifests. `tauri = "2"` in `Cargo.toml` lets a plain `cargo update` take the newest Tauri 2, so an update to a chosen release names it, and `tauri-build`, `tauri-plugin-dialog`, `@tauri-apps/api` and `@tauri-apps/cli` move with it.
+- What still holds. tao's window class is still named TaoWindow and still has no `constrainFrameRect:toScreen:`, so `window_constraint_lift` adds its override as before; simple fullscreen saves and restores the menu bar and dock the same way; and tao's fullscreen on Windows is unchanged, so `window_fullscreen_leave_hidden` is still needed.
+- **What an upgrade does not bring.** The pointer's moves in fuji's fullscreen on the Mac, which the light table's menu needs: tao 0.38.0 still takes the title bar away in simple fullscreen and handles the pointer's moves as 0.35.3 does.
+
 ## How windows come to be
 
 - On every platform, starting fuji with nothing makes one main window, and opening a picture from the file manager makes a preview.
