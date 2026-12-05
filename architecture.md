@@ -9,6 +9,7 @@ It is a guide to the design and its reasons, read to learn where a thing goes an
 ```
 App.vue                  which kind of window this is, read once as it mounts
 ├── VideoWindow.vue      a video window: a native window of its own, beside a browsing window or without one
+│   └── VideoToolbar.vue          its controls, in a box the window places beneath the screen or beside it
 └── Shell.vue            a browsing window: settings, reveal, window events, which view is showing
     ├── Sheet.vue        v-show   one sheet: a page of buckets, a window onto the pager's list, with Previous and Next
     │   ├── Bucket.vue            a capped number of images, all from one folder

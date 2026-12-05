@@ -1,16 +1,17 @@
-<script setup>//fuji video: a window of its own, beside a browsing window or without one, and for now a placeholder of where the video will play, with the path of its video beneath, or its own name when v opened it, the workspace the video viewer is built in a step at a time
+<script setup> // A video window: a window of its own, beside a browsing window or without one. For now it holds a placeholder where the video will play and a toolbar of controls beneath or beside it, the workspace the video viewer is built in a step at a time.
 
-import {ref, onMounted, onBeforeUnmount} from 'vue'
+import {ref, shallowRef, computed, onMounted, onBeforeUnmount} from 'vue'
 import {getCurrentWindow} from '@tauri-apps/api/window'
 import {getCurrentWebview} from '@tauri-apps/api/webview'
-import {platform, backize, revealWindow, windowTitle, screenAreas, rectSheet} from '../plastic/library.js'
+import {platform, revealWindow, windowTitle, screenAreas, rectSheet} from '../plastic/library.js'
 import {settings, settingsLoad} from '../plastic/settings.js'
 import {log, logStart, logTrouble, sayTrouble} from '../brass/log.js'
 import {themeShow, facesShow} from '../plastic/appearance.js'
 import {windowFrameSet, windowFullscreenEnter, windowFullscreenLeave, windowTitleHide, windowConstraintLift, windowDrag, windowNew} from '../brass/window.js'
 import {menuAnswer, menuEnable} from '../brass/menu.js'//the mac's menu bar, which sends this window Fuji Help alone, and whose Edit items this window grays
 import {processOpen} from '../brass/process.js'
-import {urlHelp, brandName} from '../plastic/brand.js'
+import {urlHelp} from '../plastic/brand.js'
+import VideoToolbar from './VideoToolbar.vue' // The controls, which lay out their own insides; this window gives the toolbar a box and decides where the box goes.
 import iconMinimize from 'lucide-static/icons/minus.svg?raw'//the window buttons' drawings, as lucide drew them, each a file of markup the page holds as text
 import iconMaximize from 'lucide-static/icons/square.svg?raw'
 import iconRestore  from 'lucide-static/icons/copy.svg?raw'
@@ -40,13 +41,30 @@ Fuji could match each one. On the Mac and Windows a window built with an ordinar
 */
 const titleBar = 32//the band across the top in css pixels, which the buttons fill, and the margin around everything below it
 
-const placeholderName = [...`${brandName}video`.toUpperCase()].join(' ')//what the page shows beneath the screen while it holds no video, the product's name and the word a letter at a time, F U J I V I D E O
 const videoSize = {width: 800, height: 600}//the window every time it appears, in css pixels, which with the page running to the top edge is the page's own size; a size to start from, until the window takes a video's own
+const aspects = [ // The shapes the placeholder screen can take, each a width to a height, which the toolbar's buttons choose among while the layout is built: the shapes video has commonly had, then the square, then the upright ones phones made common.
+	{x: 5, y: 4},
+	{x: 4, y: 3},
+	{x: 3, y: 2},
+	{x: 16, y: 10},
+	{x: 16, y: 9},
+	{x: 21, y: 9},
+	{x: 1, y: 1},
+	{x: 4, y: 5},
+	{x: 9, y: 16},
+]
+const aspect = shallowRef(aspects.find(a => a.x == 16 && a.y == 9)) // The shape the screen has now, which the style below sizes the screen and its room by. Shallow, so it holds the very object from the list, and the toolbar can ask whether a button's shape is the one chosen.
+const beside = computed(() => aspect.value.y > aspect.value.x) // A screen taller than it is wide has the controls to its right. Every other shape, the square among them, has them beneath, whatever shape the window is.
 const dragAfter = 4//how far the pointer moves along either axis, in css pixels with the button down, before a press is a drag
 let press = null//where the left button went down, or null while it is up and once the press has become a drag
 const fullscreenOurs = ref(false)//fuji's own simple fullscreen is on in this window, which tauri will not report on the mac; and while it is, fuji draws no buttons, since a fullscreen window has no title bar
 const focused = ref(true)//this window has the keyboard, and its buttons are drawn as the active window's
 const maximized = ref(false)//this window is maximized, so the middle button shows restore
+const fills = computed(() => { // How much of the screen this window has taken, which decides the margin the page keeps: Fullscreen, with no margin and no band; Maximized, with the band across the top for the buttons and no margin on the other three sides; or nothing for a window among others, with the margin all round.
+	if (fullscreenOurs.value) return 'Fullscreen'
+	if (maximized.value) return 'Maximized'
+	return null
+})
 
 let unlistenMenu, unlistenFocus, unlistenResize//will hold the unsubscribe functions set below and called as the window goes
 onMounted(async () => {
@@ -143,14 +161,14 @@ async function reportTrouble(work) {//a window event is where the platform start
 </script>
 <template>
 
-<div class="myVideo myPaper myMono text-text relative w-full h-full flex flex-col overflow-hidden select-none" :style="{'--title-bar': `${titleBar}px`}" @mousedown="onPress" @mousemove="onMove" @mouseup="press = null" @mouseleave="press = null" @dblclick="onDouble" @contextmenu="onContextMenu"><!-- hidden overflow, so a window too short for its text cuts the text off rather than growing a scroll bar -->
+<div class="myVideo myPaper myMono text-text relative w-full h-full flex flex-col overflow-hidden select-none" :data-beside="beside || null" :data-fills="fills" :style="{'--title-bar': `${titleBar}px`, '--aspect-x': aspect.x, '--aspect-y': aspect.y}" @mousedown="onPress" @mousemove="onMove" @mouseup="press = null" @mouseleave="press = null" @dblclick="onDouble" @contextmenu="onContextMenu"><!-- Hidden overflow, so a window too small for what it holds cuts it off and never grows a scroll bar. -->
 	<div v-if="buttonsShow && !fullscreenOurs" class="myButtons absolute top-0 right-0 flex" :class="{myAway: !focused}"><!-- the window's buttons fuji draws, at the top right over whatever the page shows there; each holds a drawing fuji bundles, never anything from outside, which is what lets it go in as markup -->
 		<button tabindex="-1" aria-label="Minimize" v-html="iconMinimize" @click="reportTrouble(minimizeWindow)"></button><!-- named for a screen reader, since a drawing says nothing to one, with the words Windows gives its own -->
 		<button tabindex="-1" :aria-label="maximized ? 'Restore' : 'Maximize'" v-html="maximized ? iconRestore : iconMaximize" @click="reportTrouble(maximizeWindow)"></button>
 		<button tabindex="-1" aria-label="Close" v-html="iconClose" class="myClose" @click="reportTrouble(closeWindow)"></button>
 	</div>
-	<div class="myStage"><div class="myScreen mx-auto"></div></div><!-- the room for the screen, centered left to right in it -->
-	<div class="myPage grow wrap-break-word">{{path ? backize(path) : placeholderName}}</div><!-- the page below the screen, which takes whatever height the screen leaves, its text in plain flow from the top left, wrapping a long path at the window's width -->
+	<div class="myStage"><div class="myScreen"></div></div><!-- The room for the screen, which sits centered in it. -->
+	<div class="myPage"><div class="myBox"><VideoToolbar :path="path" :aspects="aspects" :aspect="aspect" @aspect="a => aspect = a" /></div></div><!-- The room the screen leaves, below it or beside it, and inside that the box for the controls, set off from the screen. The toolbar fills the box, and tells this window the shape one of its buttons chose. -->
 </div>
 
 </template>
@@ -160,19 +178,45 @@ async function reportTrouble(work) {//a window event is where the platform start
 	padding: var(--title-bar); /* a margin as wide as the band across the top, which the page sets on this element */
 	container-type: size; /* so the room below can measure the window inside that margin */
 }
+.myVideo[data-fills="Maximized"] { padding: var(--title-bar) 0 0 0; } /* Maximized, the band across the top stays for the buttons, and the page runs to the screen's other three edges. */
+.myVideo[data-fills="Fullscreen"] { padding: 0; } /* In fuji's fullscreen, which draws no buttons, the page runs to all four. */
 .myStage {
-	flex: 0 1 calc(100cqw * 9 / 16); /* as tall as a 16 by 9 screen across the window's whole width, and the one part that gives up height when the window is too short for that, the margin and the text: a size container counts as empty, so its least height is nothing, where the page's is its margin and text */
+	flex: 0 1 calc(100cqw * var(--aspect-y) / var(--aspect-x)); /* As tall as a screen of the shape chosen across the window's whole width. It gives up height only when the window itself is too short for that, and never to the controls, which ask for none. */
 	container-type: size; /* and the screen inside measures this room */
+	display: flex; align-items: center; justify-content: center; /* The screen in the middle of whatever room it does not fill: left to right when it is as tall as the room, and top to bottom when it is as wide. */
 }
 .myScreen {
-	width: min(100cqw, 100cqh * 16 / 9); /* the room's whole width, or 16 by 9 at the room's whole height once the room has shrunk, whichever is less, so the screen always fits */
-	aspect-ratio: 16 / 9;
+	width: min(100cqw, 100cqh * var(--aspect-x) / var(--aspect-y)); /* The room's whole width, or the shape chosen at the room's whole height, whichever is less, so the screen always fits. */
+	aspect-ratio: var(--aspect-x) / var(--aspect-y);
 	background-color: black; /* a placeholder for now, where the video will play */
+	position: relative; /* For the diamond below. */
 	box-shadow: 4px 4px 12px var(--color-fuji-shade-deep); /* the shape of the shadow a thumbnail on the sheet casts, lit from the top left, square as the screen is, and darker; painted outside the box, which the video will fill to the pixel, and where the video's own native view will not cover it */
 }
-.myPage {
-	padding-top: var(--title-bar); /* the same space again between the screen and the text */
+.myScreen::before { /* For now, a diamond whose four points touch the middles of the screen's four edges, so an edge that runs off the monitor shows as a point cut off, and one that stops short as a point standing clear. */
+	content: '';
+	position: absolute; inset: 0;
+	background-color: var(--color-fuji-brand);
+	clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
+/*
+Nothing the controls hold can take room from the screen. The room the screen leaves, myPage, asks for no size of its own, has no least size, and cuts off what does not fit, so the screen is sized by the window and its own shape alone, and the controls get what is left, which in a window the screen fills is nothing. A flex item's least size is otherwise its content's, a row of buttons or a long word, and the screen would give up room to that. The space between the screen and the controls is inside myPage, as the box's margin, since a margin on myPage itself would be room the screen gives up as well.
+*/
+.myPage {
+	flex: 1 1 0; /* Ask for nothing, and take what the screen leaves. */
+	min-width: 0; min-height: 0; /* Shrink to nothing, whatever is inside. */
+	overflow: hidden;
+	display: flex; flex-direction: column; /* The box fills it, past the space that sets the box off. */
+}
+.myBox {
+	flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; /* The same again, so the toolbar inside is cut off at the box's edge and never grows it. */
+	margin-top: var(--title-bar); /* The band's height again between the screen and the controls, where the paper shows. */
+	background-color: lightgray; /* For now, to see the room the controls have. */
+}
+/* The controls beside the screen and not beneath it, for a screen taller than it is wide: the same parts in a row, each rule above turned from down to across. */
+.myVideo[data-beside] { flex-direction: row; }
+.myVideo[data-beside] .myStage { flex-basis: calc(100cqh * var(--aspect-x) / var(--aspect-y)); } /* As wide as a screen of the shape chosen at the window's whole height. It gives up width only when the window itself is too narrow for that. */
+.myVideo[data-beside] .myPage { flex-direction: row; }
+.myVideo[data-beside] .myBox { margin-top: 0; margin-left: var(--title-bar); } /* The space between them goes to the screen's right. */
 
 .myButtons button { /* each of the three window buttons, as tall as the band across the top and as wide as Windows 10 makes its own: Microsoft publishes no width, and 46 is the one Firefox and Windows Terminal both draw theirs at. Its drawing in the middle, and the arrow over it, as over a title bar. On Windows the top few pixels of each are the window's top edge rather than the button, Tauri's resize band, SM_CYFRAME deep at the window's DPI: 4 backing pixels at 100 and 125 percent and 5 at 150 and 175, read on the Windows box on 2026-10-22, where Windows' own buttons leave 1. Seen and left, since Tauri takes the band away from a maximized window, where buttons in the screen's corner matter most */
 	width: 46px;
