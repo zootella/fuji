@@ -72,7 +72,7 @@ Fuji's git history (August 2026, the modernization sprint commits) records how e
 
 The sister project will take a copy of fuji's disk access module: `disk.rs` (Rust commands built on std::fs) plus its JS wrapper `disk.js`. Do **not** copy fuji's io.rs — disk.rs is that module *after* a rename and a correctness/security audit that is in progress in fuji. When it's ready, it arrives with its wrapper and registration instructions (module declaration in lib.rs, `generate_handler![]` entries, any capabilities the audit settles on).
 
-Until then, the scaffold just needs to be structurally ready: the standard lib.rs shape (the scaffold provides it), and the knowledge that new Rust commands follow fuji's CLAUDE.md pattern — define with `#[tauri::command]`, register in `generate_handler![]`, wrap in a JS file, import in components.
+Until then, the scaffold just needs to be structurally ready: the standard lib.rs shape (the scaffold provides it), and the knowledge that new Rust commands follow fuji's pattern — define with `#[tauri::command]`, register in `generate_handler![]`, wrap in a JS file, import in components.
 
 ## 8. The application icon
 

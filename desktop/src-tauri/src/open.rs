@@ -15,7 +15,7 @@ Neither can be handed straight to the page, because both arrive before the webvi
 
 The list is taken rather than read, so nothing is shown twice: a reload during development would otherwise reopen whatever that window was made for.
 
-This module examines nothing, except the one mechanical filter Windows makes necessary. It does not look at the extension, does not ask whether fuji can show the file, and does not choose a view. The page owns all of that, which is the rule in CLAUDE.md about the two layers.
+This module examines nothing, except the one mechanical filter Windows makes necessary. It does not look at the extension, does not ask whether fuji can show the file, and does not choose a view. The page owns all of that, because fuji's JavaScript decides everything and its Rust does only what it is asked.
 */
 
 //keyed by window label; the Mutex is required because tauri may hand this to commands on different threads

@@ -273,7 +273,7 @@ Fuji's are full bleed at every size, for the same reason as the `.icns`. The sca
 
 **The same decode confirms nothing else is in these files.** Across all six layers there is not one fully-opaque pixel that is not `#9FFFE0`, and every partial-alpha pixel is the cyan as well. Whatever a future session suspects it is seeing at the edge, it is the antialiasing.
 
-**Windows 11's rounded taskbar treatment is the one question this box cannot answer,** and it is parked rather than open: fuji develops on Windows 10, and no Windows 11 machine is among the computers listed in `CLAUDE.md`. It costs a look on borrowed hardware and it changes nothing until then, because a fuller disc is the right answer under any masking a platform might apply.
+**Windows 11's rounded taskbar treatment is the one question this box cannot answer,** and it is parked rather than open: fuji develops on Windows 10. It costs a look on a Windows 11 machine and it changes nothing until then, because a fuller disc is the right answer under any masking a platform might apply.
 
 `fuji.exe` is the binary both installers wrap; the `.ico` reaches the taskbar, explorer, and the two installers.
 
