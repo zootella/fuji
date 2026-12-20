@@ -202,6 +202,7 @@ export default defineConfig({
 					{ text: 'Security', link: '/security' },
 					{ text: 'Erase', link: '/erase' },
 					{ text: 'Always Offline', link: '/always-offline' },
+					{ text: 'How Hashes Work', link: '/how-hashes-work' },
 				],
 			},
 			{
