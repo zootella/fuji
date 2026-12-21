@@ -227,12 +227,14 @@ impl Index {
 		let needle = fold(keyword);
 		let db = self.lock();
 		let Some(id) = lookup(&db, &names).map_err(fail)? else { return Ok(Found { count: 0, hits: Vec::new() }) };
-		let count = db.prepare_cached(&sql_count(id)).and_then(|mut counting| counting.query_row((id, &needle), |row| row.get::<_, i64>(0))).map_err(fail)? as u64;
+		let found: Vec<(i64, u8)> = if limit == 0 { Vec::new() } else { db.prepare_cached(&sql_page(id)).and_then(|mut page| page.query_map((id, &needle, limit, offset), |row| Ok((row.get(0)?, row.get(1)?)))?.collect()).map_err(fail)? };
+		let count = if !found.is_empty() && found.len() < limit as usize {
+			u64::from(offset).saturating_add(found.len() as u64)//a page that came back short reached the last name, so it has counted them all, and the names are passed once: a pass takes most of a second over five million names on a spinning disk's computer, and a keyword with few results would otherwise pay for it twice
+		} else {
+			db.prepare_cached(&sql_count(id)).and_then(|mut counting| counting.query_row((id, &needle), |row| row.get::<_, i64>(0))).map_err(fail)? as u64//a full page stopped as soon as it was full, which costs little, and an empty one says nothing of how many came before it, so the count is a pass of its own
+		};
 		let mut hits = Vec::new();
-		if limit > 0 {
-			let found: Vec<(i64, u8)> = db.prepare_cached(&sql_page(id)).and_then(|mut page| page.query_map((id, &needle, limit, offset), |row| Ok((row.get(0)?, row.get(1)?)))?.collect()).map_err(fail)?;
-			for (id, kind) in found { hits.push(Hit { path: self.path_of(&db, id).map_err(fail)?, kind: kind_of(kind) }) }
-		}
+		for (id, kind) in found { hits.push(Hit { path: self.path_of(&db, id).map_err(fail)?, kind: kind_of(kind) }) }
 		Ok(Found { count, hits })
 	}
 
@@ -358,6 +360,13 @@ mod tests {
 		assert!(index.find("/somewhere/else", "a", 0, 10).is_err());//and one that is not beneath the root
 		let page = index.find(&t.text(""), "", 3, 4).unwrap();
 		assert_eq!((page.count, page.hits.len()), (11, 4));//the count is of them all, and the hits are the ones asked for
+		let mut wrong = vec![];//the count is the same wherever a page begins and however long it is: a page cut short by the last name, one that ends on it exactly, one past the end, and none at all, from the root and from a folder beneath it
+		for (start, all) in [("", 11u64), ("Photos", 5)] { for offset in 0..14u32 { for limit in 0..14u32 {
+			let found = index.find(&t.text(start), "", offset, limit).unwrap();
+			let expected = all.saturating_sub(u64::from(offset)).min(u64::from(limit)) as usize;
+			if (found.count, found.hits.len()) != (all, expected) { wrong.push(format!("{start:?} from {offset} for {limit}: counted {} with {} hits, against {all} with {expected}", found.count, found.hits.len())) }
+		} } }
+		assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 	}
 
 	#[test]
