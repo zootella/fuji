@@ -4,7 +4,7 @@ A search for a keyword in the names of the files and folders beneath a folder. T
 
 ## Where it stands
 
-Drive search works on the Mac, from a plain panel, and has run nowhere else. On the Mac mini's startup drive it has filled a drive index from nothing, stopped partway and gone on, updated a full one, and searched it throughout. Windows and Linux have not built it. The letters to each say what that computer alone can answer.
+Drive search works on the Mac, from a plain panel, and has run nowhere else. On the Mac mini's startup drive it has filled a drive index from nothing, stopped partway and gone on, updated a full one, and searched it throughout. The Windows 10 box builds it and passes steel's and copper's tests, and has not run it. Linux has not built it. The letters to each say what that computer alone can answer.
 
 What is here is a first version meant to grow: the search and the drive index are sound, and the panel is only enough to drive them. The last section lists what is open, the next steps first.
 

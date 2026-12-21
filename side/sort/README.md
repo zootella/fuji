@@ -8,7 +8,7 @@ Each is a plain function of two entries that compares them by name, and runs the
 
 - **`MacSort.js`**, Finder's order: CoreFoundation's comparison, which Apple publishes, written out over the engine's own collation. Exact. It lives in `desktop/src/plastic/sort`, and Fuji ships it.
 - **`WindowsSort.js`**, Explorer's order without a table: Windows' rules for ASCII written out, and the engine's collation for every other character. Exact on names in ASCII, on digits and on emoji, and close for the rest. It lives in `desktop/src/plastic/sort`, and Fuji ships it.
-- **`WindowsTableSort.js`**, Explorer's order built from Microsoft's own table: Windows' sort key, byte for byte, for every character. Exact everywhere. It lives here, with its table, and Fuji does not ship it.
+- **`WindowsTableSort.js`**, Explorer's order built from Microsoft's own table: Windows' sort key, byte for byte, for every character. Exact everywhere on Windows 11, whose table it is. It lives here, with its table, and Fuji does not ship it.
 
 `StrcmpSort.js`, beside Fuji's other sorts in `desktop/src/plastic/sort`, is JavaScript's own plain order. It copies no platform, so there is nothing here to hold it against.
 
@@ -26,7 +26,13 @@ pnpm sort-test record    what this platform says about every pair of the names i
 pnpm sort-table          remake weight.js from Microsoft's file
 ```
 
-A run prints a line for each sort against each record and each pool of random names, with how many pairs it parts from the platform, or from `WindowsTableSort.js`, and lists the shortest pairs that disagree wherever a sort is meant to be exact. It fails only there. The first line of `test.js` names its other jobs: a folder of the names as empty files to look at in Explorer or Finder, the Windows shell's own folder object, and the order a real file manager window shows.
+A run prints a line for each sort against each record and each pool of random names, with how many pairs it parts from the platform, or from `WindowsTableSort.js`, and lists the shortest pairs that disagree wherever a sort is meant to be exact. It fails only there.
+
+Windows has names it gives no consistent order. StrCmpLogicalW reads a superscript, a fraction or a circled digit as no number, and beside plain digits its answers stop agreeing with one another: it puts 10 before ² and ² before 3 while it puts 3 before 10, so no sorted order satisfies them all, and Explorer shows whatever its sort happens to leave. `names.js` marks those names, and a run counts a disagreement over one of them apart and never fails over one.
+
+The table is Windows 11's, so the checks against Windows can pass only there. Windows 10 sorts by an older table, and a run on it fails: in the pools of random names that reach past ASCII, many of `WindowsTableSort.js`'s keys differ from Windows' own, and its order parts from Windows in kana and in Chinese characters. The essay in `WindowsTableSort.js` says where Microsoft's two tables differ. The checks against the records pass on any platform.
+
+The first line of `test.js` names its other jobs: a folder of the names as empty files to look at in Explorer or Finder, the Windows shell's own folder object, and the order a real file manager window shows.
 
 ## The files here
 
@@ -46,9 +52,9 @@ https://download.microsoft.com/download/C/F/7/CF713A5E-9FBC-4FD6-9246-275F65C0E4
 ## What it found
 
 - `MacSort.js` agrees with the Mac on every recorded pair and every random name it was asked about, and with the order Finder's own windows show.
-- `WindowsTableSort.js` agrees with Windows on every recorded pair, and on Windows its key is Windows' own, byte for byte.
+- `WindowsTableSort.js` agrees with Windows on every recorded pair, and on Windows 11 its key is Windows' own, byte for byte.
 - `WindowsSort.js` agrees with Windows exactly on names in ASCII, on digits, and on emoji. Elsewhere it parts from `WindowsTableSort.js` on 0.4 to 21 percent of random pairs, measured on the Mac mini on 2026-11-25, with Chinese characters the farthest.
 
 ## What it needs
 
-Node, and for the checks against a platform, Windows with PowerShell or a Mac with Swift. `pnpm sort-table` reaches the network once, to fetch Microsoft's file.
+Node, and for the checks against a platform, Windows 11 with PowerShell or a Mac with Swift. `pnpm sort-table` reaches the network once, to fetch Microsoft's file.

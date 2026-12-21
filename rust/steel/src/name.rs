@@ -12,7 +12,8 @@ pub enum Name {
 	Text(String),//a name that is text, as the disk has it, in whichever of unicode's forms the disk kept
 	Raw(Vec<u8>),//a name that is not: RAW_BYTES and then the name's bytes, as the Mac and Linux hand one over, or RAW_WIDE and then its 16-bit units, each low byte first, as Windows does
 }
-const RAW_BYTES: u8 = b'8';
+#[cfg(not(windows))]
+const RAW_BYTES: u8 = b'8';//Windows never writes this one, since its raw names are wide, and so compiles it out; shown reads it on every platform, as any first byte that is not RAW_WIDE
 const RAW_WIDE: u8 = b'W';
 
 impl Name {

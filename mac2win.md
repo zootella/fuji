@@ -2,16 +2,10 @@
 
 **Run the sort test on Windows 11.** `pnpm sort-test` in `side`. Its branch for Windows was restructured on the Mac, where it cannot run: it holds `WindowsTableSort.js`'s keys against Windows' own, byte for byte, through `oracle.ps1`'s keys mode, then holds both Windows sorts against StrCmpLogicalW on every pool of random names. The key check is the old one, restored as it was; the reporting around it is new. The Windows 10 box ran it, and the branch runs to its end there and fails, because `weight.js` is Windows 11's table and that box reports NLS version 0x00060305: keys differ in most pools that reach past ASCII, and the order parts from Windows in kana and in Chinese characters. A script that asked that box for the key of every UTF-16 code unit alone found the differing ones where `WindowsTableSort.js`'s essay says the two tables differ. So only Windows 11 can say whether the restructured branch passes.
 
-**The README in `side/sort` leaves a newcomer short on which Windows.** It calls `WindowsTableSort.js` exact everywhere and its key Windows' own, and asks only for "Windows with PowerShell", so a reader on Windows 10 meets a failing run the README never warned of. Only the essay in `WindowsTableSort.js` says the table is Windows 11's.
-
-**The README doesn't explain the names Windows contradicts itself about.** A run prints a count of them on its first line, and the README never says Windows has pairs with no consistent order.
-
 **Drive search arrives from the Mac, where it was built and run, and has never been built on Windows.** Read `drive-search.md` first: it says what drive search is, the names it goes by, where the code is, how to run it and read its log, why each choice was made, and what is open. Its section on running it gives the run that proved it on the Mac, step by step with the log lines each step writes, and that run is what to repeat here. Development goes on from this computer, so what Windows finds goes into `drive-search.md` where it changes what that document says, and back to the Mac in `win2mac.md` where the Mac has something to do about it.
 
 **What only Windows can answer.** Each of these took a road of Windows' own that the Mac never ran.
 
-- **The first build.** `rusqlite` compiles SQLite from C with this box's compiler, and cargo fetches it and `unicode-normalization` the first time.
-- **The tests.** `cargo test` in `rust/steel` and in `rust/copper`.
 - **A folder on `C:`.** The log should say its drive index is kept in Data, and the panel should show the file under `AppData\Local`. `volume` in steel answers a path's drive from its prefix, and `search.js` compares two drives' tops without regard to the letter's case; a `C:` the log says is kept in Memory or Drive is that comparison failing.
 - **A folder on another drive.** The panel should say the drive has no drive index and read the folder. Keep a drive index on this drive should make `.fuji` at the drive's top, and the log should then say Drive.
 - **What an update meets here.** Junctions in a user's profile should come back as results of kind Link and never be entered, and `System Volume Information` should count among the folders that couldn't be read.
