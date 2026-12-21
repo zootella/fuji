@@ -6,6 +6,7 @@ pub mod index;//an index of the names in a folder tree, kept in SQLite: the upda
 pub mod sandbox;//how the sandbox process is started, the walls it puts around itself, and the check that tries them
 pub mod erase;//a file's contents written over where they sit, and the file removed, and a move that erases its original when it has to copy
 pub mod trash;//the Trash and the Recycle Bin
+pub mod hidden;//a file or a folder marked hidden, on Windows, where a name alone hides nothing
 pub mod uptime;//when the operating system started this process
 pub mod panel;//how many pixels the main display really has
 pub mod launch;//launch services, the mac's record of which application opens which kind of file

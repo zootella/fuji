@@ -2,7 +2,7 @@
 
 use rusqlite::config::DbConfig;
 use rusqlite::types::{Value, ValueRef};
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
@@ -26,6 +26,7 @@ const FORMAT: i64 = 1;//the version of the rows below, kept in the file as SQLit
 const ROOT: i64 = 1;//the row that stands for the root folder, which has no name and no parent
 const COMMIT_EVERY: Duration = Duration::from_millis(500);//how long an update writes before it commits: a commit flushes to the drive, tens of milliseconds on a spinning disk, so one a folder would cost a large drive hours, and one this often costs nothing a person could see while another process waits no longer than this to write
 const WAIT: Duration = Duration::from_secs(30);//how long a statement waits on another process's lock before it gives up
+const SETTLE_AGAIN: Duration = Duration::from_millis(10);//how long a connection turned away while it opens a file waits before it tries again
 const STEPS: usize = 4096;//the most parents followed up from a row to make its path, far past any real depth: the ceiling a loop of parents in a file nobody vouched for stops at
 
 const CREATE: &str = "
@@ -255,26 +256,39 @@ fn settle(db: &Connection, file: bool) -> Result<(), String> {//a connection mad
 	db.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true).map_err(fail)?;//what SQLite's guide asks of a program that opens a database it did not make: no statement may change the file's own bookkeeping,
 	db.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false).map_err(fail)?;//nothing the file's schema names is run on its say-so,
 	db.execute_batch("PRAGMA cell_size_check = ON").map_err(fail)?;//and a page whose cells do not fit it is caught as it is read
-	let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0)).map_err(fail)?;//the first read of the file, where a file that is no database at all says so
-	let tables: i64 = db.query_row("SELECT count(*) FROM sqlite_schema", [], |row| row.get(0)).map_err(fail)?;
+	let began = Instant::now();
+	loop {//several connections can open a new file in the same moment, a search's and an update's or two processes', and SQLite turns all but one away from some of the steps below at once, without the wait busy_timeout sets: seen on Windows, where the others answered that the database is locked within milliseconds. Every step is safe to make again, so one turned away starts over, until WAIT has passed
+		match settle_file(db, file) {
+			Ok(None) => return Ok(()),
+			Ok(Some(refused)) => return Err(refused),
+			Err(e) if began.elapsed() < WAIT && matches!(e.sqlite_error_code(), Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked)) => std::thread::sleep(SETTLE_AGAIN),
+			Err(e) => return Err(fail(e)),
+		}
+	}
+}
+
+fn settle_file(db: &Connection, file: bool) -> rusqlite::Result<Option<String>> {//one try at the steps that read and write the file; answers why the file is refused, when it holds something other than an index of this version
+	let (version, tables): (i64, i64) = {
+		let look = db.unchecked_transaction()?;//one read transaction, so the two answers are of one moment: read apart, they can fall either side of another connection's commit that makes the tables, a version of 0 beside tables already there, which is how a database that is not an index looks
+		(look.query_row("PRAGMA user_version", [], |row| row.get(0))?, look.query_row("SELECT count(*) FROM sqlite_schema", [], |row| row.get(0))?)//the first read of the file, where a file that is no database at all says so
+	};
 	match (version, tables) {
 		(0, 0) | (FORMAT, _) => {}
-		(0, _) => return Err("a database that is not an index".into()),
-		(other, _) => return Err(format!("an index of version {other}, where this program keeps version {FORMAT}")),
+		(0, _) => return Ok(Some("a database that is not an index".into())),
+		(other, _) => return Ok(Some(format!("an index of version {other}, where this program keeps version {FORMAT}"))),
 	}
-	if file { db.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(())).map_err(fail)?; }//write-ahead logging, so another process reads while this one writes; only now, on a file known to be an index or empty
-	db.execute_batch("PRAGMA synchronous = NORMAL").map_err(fail)?;//a commit waits for the log and not for the whole file, which in write-ahead logging still leaves the database whole after a crash; the last commits before a power cut can be lost, and an update makes them again
+	if file { db.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?; }//write-ahead logging, so another process reads while this one writes; only now, on a file known to be an index or empty
+	db.execute_batch("PRAGMA synchronous = NORMAL")?;//a commit waits for the log and not for the whole file, which in write-ahead logging still leaves the database whole after a crash; the last commits before a power cut can be lost, and an update makes them again
 	if version == 0 {
-		db.execute_batch("BEGIN IMMEDIATE").map_err(fail)?;//two processes can open a new file in the same moment, and the second finds the tables made
-		let made = db.query_row("SELECT count(*) FROM sqlite_schema", [], |row| row.get::<_, i64>(0)).and_then(|tables| if tables > 0 { Ok(()) } else {
-			db.execute_batch(CREATE)?;
-			db.execute("INSERT INTO meta (key, value) VALUES ('tag', ?1)", [zootella_ergo::tag()])?;//this index's own name, so one drive's index can be told from another's
-			db.execute_batch(&format!("PRAGMA user_version = {FORMAT}"))
-		});
-		db.execute_batch(if made.is_ok() { "COMMIT" } else { "ROLLBACK" }).map_err(fail)?;
-		made.map_err(fail)?;
+		let making = Transaction::new_unchecked(db, TransactionBehavior::Immediate)?;//the write lock first, so of several that open a new file together one makes the tables and the rest find them made; left without a commit, as an error below leaves it, it rolls back
+		if making.query_row("SELECT count(*) FROM sqlite_schema", [], |row| row.get::<_, i64>(0))? == 0 {
+			making.execute_batch(CREATE)?;
+			making.execute("INSERT INTO meta (key, value) VALUES ('tag', ?1)", [zootella_ergo::tag()])?;//this index's own name, so one drive's index can be told from another's
+			making.execute_batch(&format!("PRAGMA user_version = {FORMAT}"))?;
+		}
+		making.commit()?;
 	}
-	Ok(())
+	Ok(None)
 }
 
 fn value_of(name: &Name) -> Value { match name { Name::Text(text) => Value::Text(text.clone()), Name::Raw(raw) => Value::Blob(raw.clone()) } }
@@ -378,7 +392,7 @@ mod tests {
 	#[test]
 	fn a_path_in_skip_is_left_out_with_everything_beneath_it() {
 		let t = Tree::new("skip");
-		for f in ["a.txt", ".keep/names.db", ".keep/deeper/more.txt"] { t.file(f) }
+		for f in ["a.txt", ".keep/index.db", ".keep/deeper/more.txt"] { t.file(f) }
 		let index = Index::open("", &t.text("")).unwrap();
 		assert_eq!(counts(&index.update(&t.text(""), &[t.text(".keep")]).unwrap()), (1, 1, 1, 0, true));
 		assert_eq!(hits(&t, &index, "", "").1, vec![row("a.txt", Kind::File)]);
@@ -412,7 +426,7 @@ mod tests {
 	fn an_index_in_a_file_is_there_the_next_time_and_any_other_file_is_refused_and_left_alone() {
 		let t = collection("file");
 		let home = Tree::new("file-home");
-		let database = home.text("names.db");
+		let database = home.text("index.db");
 		let tag = |index: &Index| index.lock().query_row("SELECT value FROM meta WHERE key = 'tag'", [], |row| row.get::<_, String>(0)).unwrap();
 		let first = Index::open(&database, &t.text("")).unwrap();
 		first.update(&t.text(""), &[]).unwrap();
@@ -433,7 +447,7 @@ mod tests {
 		let text = home.text("text.db");
 		std::fs::write(&text, "these bytes are no database at all, and there are more than a hundred of them so that SQLite reads a whole header's worth before it says so").unwrap();
 		assert!(Index::open(&text, &t.text("")).is_err());
-		assert!(Index::open(&home.text("no/such/folder/names.db"), &t.text("")).is_err());//a folder that is not there is not made
+		assert!(Index::open(&home.text("no/such/folder/index.db"), &t.text("")).is_err());//a folder that is not there is not made
 	}
 
 	#[test]
@@ -446,6 +460,21 @@ mod tests {
 		assert_eq!((found.count, found.hits.len()), (4, 4));//every name on the loop, each once
 		index.lock().execute_batch("UPDATE node SET parent = id WHERE name = 'Music'").unwrap();//and a folder that is its own parent, which nothing now leads down to
 		assert_eq!(index.find(&t.text("Photos"), "vacation", 0, 100).unwrap().count, 3);
+	}
+
+	#[test]
+	fn a_new_index_opened_by_several_at_once_opens_for_every_one() {//a search and an update can both be the first to name a new database, and so can two processes; each opens it with a connection of its own in the same moment, one makes the tables, and the rest must wait their turn and find them made
+		let home = Tree::new("open-at-once");
+		let mut wrong = vec![];//every open that failed, so one run shows them all
+		for round in 0..8 {//a few rounds, since before open took turns nearly every round failed, and each round waits on real locks
+			let database = home.text(&format!("{round}.db"));
+			let together = std::sync::Arc::new(std::sync::Barrier::new(4));
+			let opens: Vec<_> = (0..4).map(|_| { let (database, together) = (database.clone(), together.clone()); std::thread::spawn(move || { together.wait(); Index::open(&database, "/") }) }).collect();
+			let opened: Vec<_> = opens.into_iter().map(|open| open.join().unwrap()).collect();//all held open until every one has answered
+			for open in &opened { if let Err(e) = open { wrong.push(format!("round {round}: {e}")) } }
+			if let Some(Ok(index)) = opened.first() { let rows = index.lock().query_row("SELECT count(*) FROM node", [], |row| row.get::<_, i64>(0)).unwrap(); if rows != 1 { wrong.push(format!("round {round}: {rows} rows where the root's one belongs")) } }
+		}
+		assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 	}
 
 	/*

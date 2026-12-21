@@ -4,9 +4,10 @@ import {ref, shallowRef} from 'vue'
 import {appLocalDataDir} from '@tauri-apps/api/path'
 import {Time} from '@zootella/ergo'//small helpers from the ergo project, the same in every language fuji is written in
 import {indexUpdate, indexProgress, indexStop, indexFind, indexClose} from '../brass/index.js'
-import {diskVolume, diskStat, diskMkdir} from '../brass/disk.js'
+import {diskVolume, diskStat, diskMkdir, diskHide} from '../brass/disk.js'
 import {log, logTrouble} from '../brass/log.js'
 import {forwardize, platform} from './library.js'
+import {brandStem} from './brand.js'
 
 /*
 Three names, each for one thing, here and wherever fuji writes about this.
@@ -22,6 +23,7 @@ A search and an update run side by side, and neither is the other. Pressing Sear
 One search and one update at a time: this module is the window's, and a second window has its own.
 */
 
+const searchFile = `${brandStem}.db`//fuji.db, the database file a drive index is kept in, named for the program and not for what it holds, since the rows are made to take more than names beside them
 const searchPage = 200//how many results one question brings back, a few screenfuls; the count is of them all, and searchMore brings the next
 const searchReadEvery = 100*Time.millisecond//how often an update's counts are read while it runs: a read is a few numbers handed across and costs the update nothing, and this often the counts are seen to move
 const searchLogEvery = 10*Time.second//how often a running update writes its counts to the log, so a log read afterward, or beside the run in a development build, says how fast a drive was read
@@ -75,6 +77,7 @@ export function searchUpdateStart() {
 	let running = true
 	let began = Date.now()
 	searchUpdate.value = null; searchUpdateState.value = 'Updating'; searchUpdateTime.value = 0; searchUpdateEnded.value = 0
+	searchTrouble.value = ''//what stopped the update before this one says nothing about this one
 	log(`search: an update began, drive index kept in ${place.kept}`)
 	searchUpdating = indexUpdate(place.database, place.root, folder, place.skip).then(progress => {
 		log(`search: the update ${progress.done ? 'finished' : 'stopped'} after ${Date.now() - began}ms, ${progress.folders} folders, ${progress.names} names, ${progress.added} added, ${progress.removed} removed, ${progress.refused} unreadable`)//counts and never a name, since the names are the user's
@@ -131,7 +134,9 @@ export async function searchKeep() {
 	if (!place || place.kept != 'Memory') return
 	try {
 		await _searchHalt()
-		await diskMkdir(_searchHome(place.volume))
+		let home = _searchHome(place.volume)
+		await diskMkdir(home)
+		await diskHide(home).catch(error => logTrouble('search: hiding the folder a drive index is kept in', error))//its dot hides it on the Mac and Linux, and Windows needs the mark; a folder left in sight still keeps its drive index, so this failing stops nothing
 		await indexClose('', place.root)//what was read into memory has done its work
 		await searchChoose(folder)
 		if (keyword) await searchRun(keyword); else searchUpdateStart()
@@ -156,18 +161,18 @@ async function _searchAsk() {//ask the drive index for the results as it stands 
 	finally { searchAsking = false }
 }
 
-function _searchHome(volume) { return `${volume.replace(/\/$/, '')}/.fuji` }//the folder a drive index is kept in at the top of a drive
+function _searchHome(volume) { return `${volume.replace(/\/$/, '')}/.${brandStem}` }//.fuji, the folder a drive index is kept in at the top of a drive
 
 async function _searchPlace(folder) {//where this folder's drive keeps its drive index
 	let volume = await diskVolume(folder)
 	let data = forwardize(await appLocalDataDir()).replace(/\/$/, '')//the folder each platform gives an application for what it keeps on this computer
 	if (_searchSame(volume, await diskVolume(data))) {//the drive fuji's own data is on
 		if (!await diskStat(data).then(() => true, () => false)) await diskMkdir(data)
-		return {volume, root: volume, database: `${data}/names.db`, skip: [data], kept: 'Data'}
+		return {volume, root: volume, database: `${data}/${searchFile}`, skip: [data], kept: 'Data'}
 	}
 	let home = _searchHome(volume)
 	let there = await diskStat(home).then(stat => stat.is_dir, () => false)//there only where the user asked for it
-	return {volume, root: volume, database: there ? `${home}/names.db` : '', skip: [home], kept: there ? 'Drive' : 'Memory'}//and what fuji keeps for itself is left out of every search either way
+	return {volume, root: volume, database: there ? `${home}/${searchFile}` : '', skip: [home], kept: there ? 'Drive' : 'Memory'}//and what fuji keeps for itself is left out of every search either way
 }
 
 function _searchSame(a, b) { return platform() == 'windows' ? a.toLowerCase() == b.toLowerCase() : a == b }//whether two volumes' tops are one: Windows spells a drive's letter in either case and means the same drive, where the Mac and Linux tell two folders apart by case

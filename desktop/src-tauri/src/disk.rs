@@ -135,3 +135,9 @@ pub async fn disk_move(source: String, destination: String) -> Result<String, St
 pub async fn disk_trash(path: String) -> Result<(), String> {
 	run_blocking(move || copper::trash::trash(&path)).await
 }
+
+/// The file or folder marked hidden, on Windows; nothing to do on the Mac and Linux, where a name that begins with a dot is hidden already, as copper's hidden.rs says
+#[command]
+pub async fn disk_hide(path: String) -> Result<(), String> {
+	run_blocking(move || copper::hidden::hide(&path)).await
+}

@@ -93,6 +93,7 @@ pub fn run() {
 				disk::disk_erase,
 				disk::disk_move,
 				disk::disk_trash,
+				disk::disk_hide,
 				find::find_folders,//and in find.rs
 				desktop::desktop_exit_hold,//and in desktop.rs
 				dialog::dialog_open,//and in dialog.rs

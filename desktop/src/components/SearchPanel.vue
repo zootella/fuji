@@ -71,7 +71,7 @@ function updateSay() {//the update, in a line; on a drive with no drive index th
 	</div>
 	<p v-if="searchTrouble" class="mt-4 text-fuji-warning">{{searchTrouble}}</p>
 	<div v-if="searchHits.length" class="mt-8">
-		<p v-for="hit in searchHits" :key="hit.path" class="myCopy" :class="hit.kind == 'Folder' ? 'text-text' : ''" :data-says="copySays(backize(hit.path))" @click="copy(backize(hit.path))" @mouseleave="copied = ''">{{backize(hit.path)}}{{hit.kind == 'Folder' ? '/' : hit.kind == 'File' ? '' : ` (${hit.kind})`}}</p>
+		<p v-for="hit in searchHits" :key="hit.path" class="myCopy" :class="hit.kind == 'Folder' ? 'text-text' : ''" :data-says="copySays(backize(hit.path))" @click="copy(backize(hit.path))" @mouseleave="copied = ''">{{backize(hit.kind == 'Folder' ? `${hit.path}/` : hit.path)}}{{hit.kind == 'Folder' || hit.kind == 'File' ? '' : ` (${hit.kind})`}}</p><!-- a folder ends in a slash, which backize turns with the rest of the path, so it is the platform's own -->
 		<p v-if="searchHits.length < searchCount" class="mt-4"><button class="myButton" @click="act(searchMore)">Show more</button></p>
 	</div>
 </div>
