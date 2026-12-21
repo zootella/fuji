@@ -53,6 +53,13 @@ pub async fn disk_statvfs(path: String) -> Result<Space, String> {
 	run_blocking(move || steel::disk::statvfs(&path).map_err(|e| e.to_string())).await
 }
 
+/// The folder at the top of the volume that holds a path, with forward slashes, which the path given begins with
+//the page asks it to learn which drive a folder is on, and whether two folders share one
+#[command]
+pub async fn disk_volume(path: String) -> Result<String, String> {
+	run_blocking(move || steel::disk::volume(&path).map_err(|e| e.to_string())).await
+}
+
 /// POSIX-like `open` + `read` + `close`
 #[command]
 pub async fn disk_read(path: String) -> Result<Response, String> {

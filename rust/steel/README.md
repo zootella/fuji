@@ -27,6 +27,7 @@ src/disk.rs   a folder listed, glanced or stated, and a file read, written, appe
 src/find.rs   the next folders holding a file of a kind, in find's order, many per call
 src/fit.rs    how big a thumbnail is from a picture's size and the beam, the twin of fit.js
 src/lock.rs   a key from a passphrase, and a file sealed under it and opened again
+src/name.rs   a name as an index of names keeps it, how one folds for a search, and how a folder's listing differs from an index's rows
 src/testing.rs  a tree a test builds, for the disk's, find's and the walker's tests
 fit-table.js  fitSize from fit.js over a grid, written into the file below
 fit-table.txt the grid's answers, tracked, which the fits' test holds fit.rs to
@@ -36,7 +37,7 @@ fuzz/         the crate cargo-fuzz runs, which keeps what it finds in fuzz/corpu
 
 ## How Fuji uses it
 
-`desktop/src-tauri/src/scout.rs` is the command the page calls with a path. It reads the start of the file, and the second slice when the reader asks for one, and hands them to the reader here; `desktop/src/brass/scout.js` wraps the command for the page. Nothing in Fuji calls the walker yet.
+`desktop/src-tauri/src/scout.rs` is the command the page calls with a path. It reads the start of the file, and the second slice when the reader asks for one, and hands them to the reader here; `desktop/src/brass/scout.js` wraps the command for the page. The walker walks for copper, in the inventory's loop and in the index of names, which reads each folder's whole listing from it as the walk enters the folder.
 
 ## The answer
 

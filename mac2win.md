@@ -5,3 +5,20 @@
 **The README in `side/sort` leaves a newcomer short on which Windows.** It calls `WindowsTableSort.js` exact everywhere and its key Windows' own, and asks only for "Windows with PowerShell", so a reader on Windows 10 meets a failing run the README never warned of. Only the essay in `WindowsTableSort.js` says the table is Windows 11's.
 
 **The README doesn't explain the names Windows contradicts itself about.** A run prints a count of them on its first line, and the README never says Windows has pairs with no consistent order.
+
+**Drive search arrives from the Mac, where it was built and run, and has never been built on Windows.** Read `drive-search.md` first: it says what drive search is, the names it goes by, where the code is, how to run it and read its log, why each choice was made, and what is open. Its section on running it gives the run that proved it on the Mac, step by step with the log lines each step writes, and that run is what to repeat here. Development goes on from this computer, so what Windows finds goes into `drive-search.md` where it changes what that document says, and back to the Mac in `win2mac.md` where the Mac has something to do about it.
+
+**What only Windows can answer.** Each of these took a road of Windows' own that the Mac never ran.
+
+- **The first build.** `rusqlite` compiles SQLite from C with this box's compiler, and cargo fetches it and `unicode-normalization` the first time.
+- **The tests.** `cargo test` in `rust/steel` and in `rust/copper`.
+- **A folder on `C:`.** The log should say its drive index is kept in Data, and the panel should show the file under `AppData\Local`. `volume` in steel answers a path's drive from its prefix, and `search.js` compares two drives' tops without regard to the letter's case; a `C:` the log says is kept in Memory or Drive is that comparison failing.
+- **A folder on another drive.** The panel should say the drive has no drive index and read the folder. Keep a drive index on this drive should make `.fuji` at the drive's top, and the log should then say Drive.
+- **What an update meets here.** Junctions in a user's profile should come back as results of kind Link and never be entered, and `System Volume Information` should count among the folders that couldn't be read.
+- **Paths.** A result's path, copied with a click, should paste with backslashes and open in Explorer.
+- **A large spinning disk.** The log's ten-second lines give folders against milliseconds, the speed nobody could measure on the Mac's SSD, where an update read about 6,300 folders a second. The design expects about a seek a folder here.
+- **A release build.** The Mac timed a development build, where SQLite is compiled without optimization: a search of 5 million names took 2.1 seconds. A spike with SQLite optimized measured 50 ms for each million, and nothing has confirmed that in fuji itself.
+
+**Hide the `.fuji` folder.** A dot hides a folder on the Mac and on Linux and not here, so the folder Keep a drive index on this drive makes shows in Explorer. The developer has decided fuji sets its hidden attribute as it makes it. That is this box's to build, where it compiles and can be seen: a command that hides a path, which `searchKeep` in `search.js` calls after it makes the folder, and which does nothing on the Mac and Linux.
+
+**Run the lock tests on an exFAT drive.** In `rust/copper`, with `INDEX_LOCK_FOLDER` naming a folder on a drive formatted exFAT: `cargo test locks -- --ignored`. A drive index is a SQLite file that more than one fuji process may write, on whatever drive the user keeps it, and SQLite takes turns through Windows' file locks, and in write-ahead logging mode through memory two processes share by way of a file. Both tests pass on the Mac on its own drive, and a spike of the same checks passed there on an exFAT stick. Whether Windows' exFAT driver holds them is this box's to say. Each test makes one small file in the folder and removes it. The same two on the box's own NTFS drive, with the variable unset, say whether a failure belongs to exFAT or to Windows.

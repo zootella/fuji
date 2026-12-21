@@ -11,6 +11,7 @@ serde = { version = "1", features = ["derive"] } # the probe's answer and the li
 serde_json = "1" # the inventory's lines
 steel = { path = "../steel" } # the scout and the walker, which the inventory reads every file with; copper calls steel and never the other way
 zootella-ergo = "0.3.0" # the hashes the inventory writes, and the kept times' form, from the ergo project
+rusqlite = { version = "0.44.0", features = ["bundled"] } # SQLite, which index.rs keeps an index of names in; bundled compiles SQLite's own C source into the program with the machine's C compiler, so every platform runs the same SQLite and none is asked for the system's
 blake3 = "1.8" # already beneath ergo; named for its keyed output stream, the random bytes erase.rs writes over a file with
 
 [target.'cfg(target_os = "macos")'.dependencies]

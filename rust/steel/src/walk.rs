@@ -69,6 +69,11 @@ impl Iterator for Walk {
 }
 
 impl Walk {
+	/// The entries of the folder the walk has just entered, all of them at once: right after next() answers a Folder, that folder's files and whatever else is not a folder, by name, and then its folders, by name, each as the listing named it, before the walk reaches any of them. The walk still answers every one in its turn, and a folder here as Folder may arrive as Mount, Seen or Refused. A caller that keeps a record of a folder's contents reads them here, where it has them whole
+	pub fn entered(&self) -> impl Iterator<Item = &Item> {
+		self.stack.last().into_iter().flat_map(|level| level.leaves.as_slice().iter().chain(level.folders.as_slice().iter().map(|pending| &pending.item)))
+	}
+
 	fn begin(&mut self, start: PathBuf) -> Item {//the folder the walk was asked to begin at: its device is the walk's, and it is the first folder seen
 		let meta = match fs::metadata(&start) { Ok(meta) => meta, Err(e) => return refused(start, &e) };//followed, unlike every stat below, since the user chose this folder by name, a link to it included, and the walk is of where it leads
 		if !meta.is_dir() { return Item { path: start, kind: Kind::Refused, size: 0, error: "not a folder".into() } }
@@ -200,6 +205,24 @@ mod tests {
 		]);
 		let a = walk(&t.0).find(|item| item.path.ends_with("a.txt")).unwrap();
 		assert_eq!((a.size, a.error.as_str()), (5, ""));
+	}
+
+	#[test]
+	fn a_folder_just_entered_hands_over_its_whole_listing() {//what entered answers after each folder: that folder's own entries, files and then folders, each by name, and nothing from deeper; and nothing after an item that is not a folder entered
+		let t = Tree::new("walk-entered");
+		for f in ["b.txt", "a.txt", "z/c.txt", "m/n/o.txt"] { t.file(f) }
+		let mut items = walk(&t.0);
+		let mut seen = vec![];
+		while let Some(item) = items.next() {
+			if item.kind == Kind::Folder { seen.push((t.relative(&item.path), items.entered().map(|child| (t.relative(&child.path), child.kind)).collect::<Vec<_>>())) }
+		}
+		assert_eq!(seen, vec![
+			(String::new(), vec![row("a.txt", Kind::File), row("b.txt", Kind::File), row("m", Kind::Folder), row("z", Kind::Folder)]),
+			("m".into(), vec![row("m/n", Kind::Folder)]),
+			("m/n".into(), vec![row("m/n/o.txt", Kind::File)]),
+			("z".into(), vec![row("z/c.txt", Kind::File)]),
+		]);
+		assert_eq!(walk(t.path("nowhere")).entered().count(), 0);
 	}
 
 	#[test]

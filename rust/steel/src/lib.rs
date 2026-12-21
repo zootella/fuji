@@ -9,5 +9,6 @@ pub mod fit;//the fits: how big a thumbnail is from a picture's size and the bea
 pub mod disk;//the disk: the calls on files and folders, and on a volume's space
 pub mod find;//finding the next folders that hold a file of a kind, many folders per call in find's order
 pub mod lock;//the lock: a key from a passphrase, and a file sealed under it and opened again
+pub mod name;//names: a name as an index keeps it, how one folds for a search, and how a listing differs from an index's rows
 #[cfg(test)]
 mod testing;//a tree a test builds, for the tests of the disk and of find

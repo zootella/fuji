@@ -29,6 +29,7 @@ import Sheet from './Sheet.vue'
 import SettingsPanel from './SettingsPanel.vue'
 import AudioPanel from './AudioPanel.vue'
 import InventoryPanel from './InventoryPanel.vue'
+import SearchPanel from './SearchPanel.vue'
 import FujiUserInterfaceSpike from './FujiUserInterfaceSpike.vue'
 import DiamondTable from './DiamondTable.vue'
 import PreviewTable from './PreviewTable.vue'
@@ -76,6 +77,7 @@ const sheetRef     = ref(null)
 const settingsRef  = ref(null)
 const audioRef     = ref(null)
 const inventoryRef = ref(null)
+const searchRef    = ref(null)
 const spikeRef     = ref(null)
 const tableRef     = ref(null)
 const showing      = ref('Table')//which view the user is looking at: the sheet, a panel or the table
@@ -222,7 +224,7 @@ function helpToggle() {
 
 function windowMark(focused) { document.documentElement.dataset.window = focused ? 'front' : 'back' }//whether this window is the one in front, as an attribute for the stylesheet, since WebKit stops matching :focus in a window gone behind another without restyling what depended on it; a list shows its quieter selection while the window is behind
 
-function activeView() { return {Sheet: sheetRef, Settings: settingsRef, Audio: audioRef, Inventory: inventoryRef, Spike: spikeRef, Table: tableRef}[showing.value].value }//the view on screen, which every window event goes to
+function activeView() { return {Sheet: sheetRef, Settings: settingsRef, Audio: audioRef, Inventory: inventoryRef, Search: searchRef, Spike: spikeRef, Table: tableRef}[showing.value].value }//the view on screen, which every window event goes to
 
 function mediaPlays(path) {//whether this is a sound or a video libmpv plays on this platform, by the type table's kind and its render tags through the roads fileTypes.js keeps; kind first, since a picture FFmpeg decodes carries mpv for a still frame, never for the player
 	const type = fileTypes[path.slice(path.lastIndexOf('.')).toLowerCase()]
@@ -270,6 +272,7 @@ function onKey(e) {
 	if (bare && e.key == 'g') { gammaToggle(); return }//and this one, because gamma is a way of looking at every view at once rather than something one of them does
 	if (bare && e.key == 'v') { if (!e.repeat) reportTrouble(() => windowNew('Video')); return }//and v, a video window, from whatever this window shows: another window of this process on the Mac and a process of its own elsewhere, which App.vue gives VideoWindow.vue rather than a shell, and which answers nothing back. Once for a held key, which would otherwise ask with every repeat
 	if (bare && e.key == 't' && showing.value != 'Table' && !fullscreenOurs) { if (!e.repeat) reportTrouble(() => panelToggle('Inventory')); return }//and t, the inventory panel and back, only in the sheet's ordinary window; once for a held key, which would trade the views back and forth
+	if (bare && e.key == '/' && showing.value != 'Table' && !fullscreenOurs) { if (!e.repeat) reportTrouble(() => panelToggle('Search')); return }//and the slash, the search panel and back, the same way; a keystroke into the panel's own box never reaches here
 	if (bare && e.key == 'u' && showing.value != 'Table' && !fullscreenOurs) { if (!e.repeat) reportTrouble(() => panelToggle('Spike')); return }//and u, the interface spike and back, the same way
 	if (bare && e.key == '+' && e.shiftKey) { gammaStep(settings.gamma.step); return }//shift and the plus key; on the main row that key's face is =, and shift is what types + there, so the unshifted = is left to the table as zoom in, and control with it too, as browsers zoom
 	if (bare && (e.key == '_' || (e.key == '-' && e.shiftKey))) { gammaStep(-settings.gamma.step); return }//shift and minus, which the main row types as an underscore and the number pad as a minus with shift held
@@ -453,6 +456,7 @@ async function closeWindow() {//close the window as the red button or the × wou
 <SettingsPanel v-if="showing == 'Settings'" ref="settingsRef" @sheet="reportTrouble(() => showView('Sheet'))" @audio="reportTrouble(() => showView('Audio'))" @faces="reportTrouble(facesShow)" @theme="reportTrouble(themeShow)" />
 <AudioPanel v-if="showing == 'Audio'" ref="audioRef" @sheet="reportTrouble(() => showView('Sheet'))" @fullscreen="reportTrouble(audioFullscreen)" /><!-- a panel that can have the screen, as a table does -->
 <InventoryPanel v-if="showing == 'Inventory'" ref="inventoryRef" />
+<SearchPanel v-if="showing == 'Search'" ref="searchRef" />
 <FujiUserInterfaceSpike v-if="showing == 'Spike'" ref="spikeRef" />
 <component :is="tables[whichTable]" ref="tableRef" v-show="showing == 'Table'" @expand="path => reportTrouble(() => previewExpand(path))" @sheet="reportTrouble(() => showView('Sheet'))" @close="reportTrouble(closeWindow)" @quit="reportTrouble(platform() == 'mac' ? windowQuit : closeWindow)" /><!-- quitting ends the program, which on windows and linux is closing its one window, as escape does -->
 <HelpPanel v-if="helpShowing && whichTable != 'Preview'" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" /><!-- after the views, so it paints over them; centered on the window, which is the frame of every view. Never over a preview, whose window is the picture and nothing else, and which a new user meets before anything the panel describes -->

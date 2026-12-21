@@ -31,6 +31,7 @@ pub fn log_start(path: String) {
 pub fn log_append(text: String) {
 	let mut log = LOG.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
 	if log.path.is_empty() { return }//not recording
+	echo(&text);
 	log.text.push_str(&text);
 }
 
@@ -38,8 +39,13 @@ pub fn log_append(text: String) {
 pub fn log(text: &str) {
 	let mut log = LOG.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
 	if log.path.is_empty() { return }
-	log.text.push_str(&format!("rust---- {} {text}\n", log_clock()));//the same prefix the page puts on its lines, with rust where a window's label would be, since no window wrote this; the dashes make it as wide as window-1, so the times line up until a tenth window
+	let line = format!("rust---- {} {text}\n", log_clock());//the same prefix the page puts on its lines, with rust where a window's label would be, since no window wrote this; the dashes make it as wide as window-1, so the times line up until a tenth window
+	echo(&line);
+	log.text.push_str(&line);
 }
+
+//in a development build, each line also goes to the terminal as it arrives, so whoever started fuji from a terminal, a person or a Claude session, reads a run while it is under way rather than after it; a pipe and never the disk, so the rule that nothing writes to the disk during a session still holds, and a release build has no terminal and prints nothing
+fn echo(lines: &str) { if cfg!(debug_assertions) { eprint!("{lines}") } }
 
 /// Put every panic's place in the log, when the log is recording, then let the default hook print it as before; run calls this first, so it covers every thread from then on. payload_as_str is stable since rust 1.91, and rust-toolchain.toml pins every build above that
 pub fn log_panics() {

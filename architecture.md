@@ -34,9 +34,10 @@ App.vue                  which kind of window this is, read once as it mounts
         uptime.js → uptime.rs         for the log's launch line: how long the process has been running, by the system's clock and main's
         find.js → find.rs             for the pager alone: the next folders holding an image, a stretch of the tree per call
         scout.js → scout.rs           for no view yet: what a file's first bytes say, read in safe rust by the tip scan in steel, which the inventory asks of every file
+        index.js → index.rs           for the search panel: the drive index, an index of the names beneath a folder kept in SQLite, updated to match the disk and searched
                 ↓ each .rs above is a command in brass, the one bridge, over the work beneath it
         copper                        every call into C and the operating system's libraries away from a window
-        steel                         safe rust: the tip scan, the walker, the reads, the disk, find, the fits and the lock
+        steel                         safe rust: the tip scan, the walker, the reads, the disk, find, the fits, the lock and the names
 ```
 
 ## The four places

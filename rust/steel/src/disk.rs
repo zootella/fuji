@@ -116,6 +116,26 @@ pub fn statvfs(path: &str) -> std::io::Result<Space> {
 	})
 }
 
+/// The folder at the top of the volume that holds a path, with forward slashes: `/` or `/Volumes/Archive` on the Mac, a mount point on Linux, `C:/` on Windows. The answer is the start of the path given, cut where the volume begins, so the path still begins with it; a path that is not there yet answers for the nearest folder above it that is
+pub fn volume(path: &str) -> std::io::Result<String> { volume_of(Path::new(path)).map(|top| top.to_string_lossy().replace('\\', "/")) }
+#[cfg(unix)]
+fn volume_of(path: &Path) -> std::io::Result<std::path::PathBuf> {//the highest folder above the path on the path's own device: each folder says which device holds it, and the volume's top is the last one going up that still says the same
+	use std::os::unix::fs::MetadataExt;
+	let mut above = path.ancestors().filter_map(|folder| fs::metadata(folder).ok().map(|meta| (folder, meta.dev())));//followed, as the walker follows the folder a walk starts at; an ancestor that is not there is passed over
+	let (mut top, device) = above.next().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "nothing of the path is there"))?;
+	for (folder, on) in above { if on != device { break } top = folder }
+	Ok(top.to_path_buf())
+}
+#[cfg(windows)]
+fn volume_of(path: &Path) -> std::io::Result<std::path::PathBuf> {//the path's own prefix, a drive's letter or a share's two names, which Windows writes at the front of every full path; a drive mounted inside a folder is a link the walker never enters, so the letter is the whole answer
+	match path.components().next() {
+		Some(std::path::Component::Prefix(prefix)) => Ok(std::path::PathBuf::from(format!("{}/", prefix.as_os_str().to_string_lossy()))),
+		_ => Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "a path without its drive")),
+	}
+}
+#[cfg(not(any(unix, windows)))]
+fn volume_of(_: &Path) -> std::io::Result<std::path::PathBuf> { Ok(std::path::PathBuf::from("/")) }
+
 /// The whole file, read into memory
 pub fn read(path: &str) -> std::io::Result<Vec<u8>> { fs::read(path) }
 
@@ -159,6 +179,17 @@ disk_write truncates and writes in place, on purpose, and is not an atomic save.
 mod tests {
 	use super::*;
 	use crate::testing::Tree;
+
+	#[test]
+	fn the_top_of_a_volume_is_where_the_path_begins_and_above_it_is_another_volume_or_nothing() {
+		let t = Tree::new("disk-volume");
+		t.file("a/b.txt");
+		let top = volume(&t.text("a/b.txt")).unwrap();
+		assert!(t.text("a/b.txt").starts_with(&top), "{top}");
+		assert_eq!(volume(&t.text("a/nowhere/deeper")).unwrap(), top);//a path not there yet answers for the folder above it that is
+		#[cfg(unix)] { use std::os::unix::fs::MetadataExt; let device = |path: &Path| fs::metadata(path).unwrap().dev(); assert!(Path::new(&top).parent().is_none_or(|above| device(above) != device(Path::new(&top))), "{top}") }
+		#[cfg(windows)] assert!(top.len() == 3 && top.ends_with(":/"), "{top}");
+	}
 
 	#[test]
 	fn a_listing_names_every_entry_with_its_kind_and_size() {

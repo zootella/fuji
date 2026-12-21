@@ -6,6 +6,7 @@ mod disk;//and disk.rs: file commands, one line each over steel's disk, and the 
 mod find;//and find.rs: the command over steel's find, many folders read in one call, and why
 mod icon;//and icon.rs: the two commands over copper's icons, the system's icon for one kind of file at a time, and where windows keeps it
 mod inventory;//and inventory.rs: the inventory's commands, which start copper's loop over a folder's whole tree, read its counts and stop it
+mod index;//and index.rs: the index's commands, which update copper's index of the names beneath a folder, and search it
 mod launch;//and launch.rs: the two commands over copper's launch services
 mod locale;//and locale.rs: the command over copper's locale, how the user's system writes numbers
 #[cfg(target_os = "macos")]//the dock menu is a macos idea and the module is all AppKit
@@ -73,12 +74,14 @@ pub fn run() {
 		.manage(open::OpenFiles::default())//and the paths the operating system handed fuji, waiting for the page to be built and ask for them
 		.manage(media::Players::default())//and the media library's players, one per window, for the window that closes mid-play to be rid of
 		.manage(inventory::Inventories::default())//and the inventories under way, so the page can ask how one is going and tell it to stop
+		.manage(index::Indexes::default())//and the indexes open, each with the update over it, so the page can ask how one is going and tell it to stop
 		.invoke_handler(//the complete list of what javascript may invoke; a name absent here cannot be called at all
 			tauri::generate_handler![
 				disk::disk_readdir, //functions we've written in disk.rs
 				disk::disk_peek,
 				disk::disk_stat,
 				disk::disk_statvfs,
+				disk::disk_volume,
 				disk::disk_read,
 				disk::disk_write,
 				disk::disk_append,
@@ -124,6 +127,11 @@ pub fn run() {
 				inventory::inventory_take,//and in inventory.rs
 				inventory::inventory_progress,
 				inventory::inventory_stop,
+				index::index_update,//and in index.rs
+				index::index_progress,
+				index::index_stop,
+				index::index_find,
+				index::index_close,
 				touch::touch_block,//and in touch.rs
 				uptime::uptime_process,//and in uptime.rs
 				menu::menu_text,//and in menu.rs, or its stand-in off the mac
@@ -146,8 +154,8 @@ pub fn run() {
 				window::window_video_drop,
 			]
 		)
-		.on_window_event(|window, event| {//a window on its way out takes its player with it and stops its inventories, and its video view goes with its window; asked to close is the moment, while the window still stands, and destroyed is the backstop for a window that went without asking. The view goes first: on linux that frees the player's render context while the area can still be drawn to, so the destroy on the pool after finds nothing left to free
-			if matches!(event, tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed) { window::window_video_closed(window.label()); media::media_window_closed(tauri::Manager::app_handle(window), window.label()); inventory::inventory_window_closed(tauri::Manager::app_handle(window), window.label()); menu::menu_closed(window.label()); window::window_fullscreen_closed(window.label()); window::window_constraint_closed(window.label()) }//and the menu bar forgets the window, which answers nothing from here, and so does fuji's fullscreen, which the window cannot be in once it has gone
+		.on_window_event(|window, event| {//a window on its way out takes its player with it and stops its inventories and its updates, and its video view goes with its window; asked to close is the moment, while the window still stands, and destroyed is the backstop for a window that went without asking. The view goes first: on linux that frees the player's render context while the area can still be drawn to, so the destroy on the pool after finds nothing left to free
+			if matches!(event, tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed) { window::window_video_closed(window.label()); media::media_window_closed(tauri::Manager::app_handle(window), window.label()); inventory::inventory_window_closed(tauri::Manager::app_handle(window), window.label()); index::index_window_closed(tauri::Manager::app_handle(window), window.label()); menu::menu_closed(window.label()); window::window_fullscreen_closed(window.label()); window::window_constraint_closed(window.label()) }//and the menu bar forgets the window, which answers nothing from here, and so does fuji's fullscreen, which the window cannot be in once it has gone
 			if matches!(event, tauri::WindowEvent::Focused(true)) { menu::menu_focused(window.label()) }//the order the menu bar looks through for a window that answers an item the one in front does not
 		})
 		.setup(|_app| {//before any page exists, which is the whole reason this is here rather than in the page; the underscore is for windows and linux, where both lines that read it are compiled away
