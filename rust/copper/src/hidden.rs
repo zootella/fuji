@@ -1,4 +1,4 @@
-//hiding: a file or a folder marked hidden where a platform keeps a mark for that apart from the name; brass's disk.rs holds the command
+// Hiding: a file or a folder marked hidden where a platform keeps a mark for that apart from the name; brass's disk.rs holds the command.
 
 /*
 On the Mac and Linux a name that begins with a dot is hidden, so whoever names a file hides it, and there is nothing here to do. Windows hides nothing by its name: a file or a folder is hidden by an attribute kept beside its name, which Explorer and dir leave out of a listing unless the user asks to see hidden items. The standard library reads that attribute and offers no way to set it, and CreateDirectoryW takes none either, so a folder is made first and marked after, with SetFileAttributesW.
@@ -6,7 +6,7 @@ On the Mac and Linux a name that begins with a dot is hidden, so whoever names a
 The attribute is the only thing the call changes. It is given every attribute the path already has with hidden added, since SetFileAttributesW replaces the whole set, and it touches nothing inside a folder: the files in a hidden folder keep their own attributes, and are out of sight only because the folder is.
 */
 
-/// Mark the file or folder at path hidden, on Windows; on the Mac and Linux, where the name alone hides, this does nothing and answers Ok. A path already hidden stays as it is
+/// Mark the file or folder at path hidden, on Windows; on the Mac and Linux, where the name alone hides, this does nothing and answers Ok. A path already hidden stays as it is.
 pub fn hide(path: &str) -> Result<(), String> { platform::hide(path) }
 
 #[cfg(target_os = "windows")]
@@ -17,9 +17,9 @@ mod platform {
 
 	pub fn hide(path: &str) -> Result<(), String> {
 		let fail = |e: &dyn std::fmt::Display| format!("hide: {path}: {e}");
-		let held = std::fs::symlink_metadata(path).map_err(|e| fail(&e))?.file_attributes();//the path's own attributes, a link's rather than what it names, read the safe way
+		let held = std::fs::symlink_metadata(path).map_err(|e| fail(&e))?.file_attributes(); // The path's own attributes, a link's rather than what it names, read the safe way.
 		if held & FILE_ATTRIBUTE_HIDDEN.0 != 0 { return Ok(()) }
-		unsafe { SetFileAttributesW(&HSTRING::from(path), FILE_FLAGS_AND_ATTRIBUTES(held | FILE_ATTRIBUTE_HIDDEN.0)) }.map_err(|e| fail(&e))//Windows takes the path's forward slashes as it takes backslashes
+		unsafe { SetFileAttributesW(&HSTRING::from(path), FILE_FLAGS_AND_ATTRIBUTES(held | FILE_ATTRIBUTE_HIDDEN.0)) }.map_err(|e| fail(&e)) // Windows takes the path's forward slashes as it takes backslashes.
 	}
 }
 
@@ -32,21 +32,21 @@ mod platform {
 mod tests {
 	use super::*;
 
-	struct Tree(std::path::PathBuf);//a folder of one test's own under the system's temporary folder, removed when the test ends
+	struct Tree(std::path::PathBuf); // A folder of one test's own under the system's temporary folder, removed when the test ends.
 	impl Tree {
 		fn new(name: &str) -> Tree { let path = std::env::temp_dir().join(format!("copper-hide-{name}-{}", std::process::id())); let _ = std::fs::remove_dir_all(&path); std::fs::create_dir_all(&path).unwrap(); Tree(path) }
-		fn text(&self, relative: &str) -> String { self.0.join(relative).to_string_lossy().replace('\\', "/") }//the path as the page would send it
+		fn text(&self, relative: &str) -> String { self.0.join(relative).to_string_lossy().replace('\\', "/") } // The path as JavaScript would send it.
 	}
 	impl Drop for Tree { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
 
 	#[cfg(target_os = "windows")]
 	fn attributes(path: &str) -> u32 { use std::os::windows::fs::MetadataExt; std::fs::metadata(path).unwrap().file_attributes() }
 	#[cfg(target_os = "windows")]
-	const HIDDEN: u32 = 0x2;//FILE_ATTRIBUTE_HIDDEN, as winnt.h gives it, written out so the test does not take its answer from the code it tests
+	const HIDDEN: u32 = 0x2; // FILE_ATTRIBUTE_HIDDEN, as winnt.h gives it, written out so the test does not take its answer from the code it tests.
 	#[cfg(target_os = "windows")]
-	const DIRECTORY: u32 = 0x10;//FILE_ATTRIBUTE_DIRECTORY
+	const DIRECTORY: u32 = 0x10; // FILE_ATTRIBUTE_DIRECTORY.
 	#[cfg(target_os = "windows")]
-	const READONLY: u32 = 0x1;//FILE_ATTRIBUTE_READONLY
+	const READONLY: u32 = 0x1; // FILE_ATTRIBUTE_READONLY.
 
 	#[test]
 	#[cfg(target_os = "windows")]
@@ -57,9 +57,9 @@ mod tests {
 		let before = attributes(&t.text("kept/inside.txt"));
 		hide(&t.text("kept")).unwrap();
 		assert_eq!(attributes(&t.text("kept")) & (HIDDEN | DIRECTORY), HIDDEN | DIRECTORY);
-		assert_eq!(attributes(&t.text("kept/inside.txt")), before);//the file inside is not marked, only out of sight with its folder
+		assert_eq!(attributes(&t.text("kept/inside.txt")), before); // The file inside is not marked, only out of sight with its folder.
 		assert_eq!(std::fs::read_to_string(t.text("kept/inside.txt")).unwrap(), "inside");
-		hide(&t.text("kept")).unwrap();//and hiding it again changes nothing
+		hide(&t.text("kept")).unwrap(); // And hiding it again changes nothing.
 		assert_eq!(attributes(&t.text("kept")) & (HIDDEN | DIRECTORY), HIDDEN | DIRECTORY);
 	}
 
@@ -74,7 +74,7 @@ mod tests {
 		hide(&t.text("locked.txt")).unwrap();
 		assert_eq!(attributes(&t.text("locked.txt")) & (HIDDEN | READONLY), HIDDEN | READONLY);
 		#[allow(clippy::permissions_set_readonly_false)]
-		permissions.set_readonly(false);//so the tree can be removed
+		permissions.set_readonly(false); // So the tree can be removed.
 		std::fs::set_permissions(t.text("locked.txt"), permissions).unwrap();
 	}
 

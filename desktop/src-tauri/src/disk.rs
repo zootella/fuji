@@ -8,9 +8,9 @@ The design contract of this module: these commands hand the interface the full, 
 
 The commands take any path and hold no guard, on purpose: the page alone knows what a path means and whether writing it is right, and a guard here would be a second copy of that knowledge. So the safety of the whole application rests on walls outside this file, and lib.rs has the long version of what they are.
 
-Most of these commands change the disk rather than read it. disk_copy writes a file the user asked for; disk_write is how settings and the performance log reach the disk at all, and both of its callers hand it a path they built themselves rather than one that came from the page; the rest are the file manager's, and have no caller yet. That is the current line, and it is thinner than it was when this contract was first written.
+Most of these commands change the disk rather than read it. disk_copy writes a file the user asked for; disk_write is how settings and the performance log reach the disk at all; and the search makes the folder a drive index is kept in with disk_mkdir, hides it with disk_hide, and learns whether it can write there by making a file with disk_write and removing it with disk_unlink. Each of those callers hands over a path it built itself rather than one that came from the page. The rest are the file manager's, and have no caller yet. That is the current line, and it is thinner than it was when this contract was first written.
 
-Commands here are named for the POSIX call they stand on, like disk_stat and disk_statvfs, and each of those is a call into steel's disk and a map_err. Where a command has no POSIX call to be named for, its name says what it does. disk_peek is a readdir that answers a count and the subfolders' names rather than a record per entry, for a caller that passes through folders it will never show. The reading underneath it, glance, is crate-visible in steel, because find.rs walks the folder tree on the same reading, so the rule for what a folder counts is stated once. disk_erase and disk_move are copper's, in its erase.rs, and disk_trash is each platform's own call, in copper's trash.rs.
+Commands here are named for the POSIX call they stand on, like disk_stat and disk_statvfs, and each of those is a call into steel's disk and a map_err. Where a command has no POSIX call to be named for, its name says what it does. disk_peek is a readdir that answers a count and the subfolders' names rather than a record per entry, for a caller that passes through folders it will never show. The reading underneath it, glance, is crate-visible in steel, because find.rs walks the folder tree on the same reading, so the rule for what a folder counts is stated once. disk_volume answers the top of the volume a path is on, from steel's disk. disk_erase and disk_move are copper's, in its erase.rs, disk_trash is each platform's own call, in copper's trash.rs, and disk_hide is Windows' own, in copper's hidden.rs.
 
 None of these reports its progress, can be stopped partway, or walks into a folder: each takes one path, or two, and runs to its end, so erasing or moving a large file holds its thread for as long as writing it takes. A file manager wants all three on every command that changes the disk, Delete among them. The inventory's commands are the shape fuji already has for that, a count the page reads each frame and a flag that stops the loop, and steel's copy essay sketches the shape for a copy that stays in the kernel.
 */
@@ -54,7 +54,7 @@ pub async fn disk_statvfs(path: String) -> Result<Space, String> {
 }
 
 /// The folder at the top of the volume that holds a path, with forward slashes, which the path given begins with
-//the page asks it to learn which drive a folder is on, and whether two folders share one
+//plastic asks it to learn which drive a folder is on, and whether two folders share one
 #[command]
 pub async fn disk_volume(path: String) -> Result<String, String> {
 	run_blocking(move || steel::disk::volume(&path).map_err(|e| e.to_string())).await

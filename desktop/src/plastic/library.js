@@ -276,6 +276,8 @@ export function sayListSize(bytes, settings) {//a file's size as a list's size c
 	let kilobytes = `${_sayGrouped(Math.ceil(bytes / Size.kb), separator)} KB`//as Explorer says a size, in whole kilobytes rounded up, so a file of one byte is 1 KB and every size is in one unit, its order of magnitude read from the width of its digits
 	return capitals ? _markUnit(kilobytes, {fixed: true}) : kilobytes
 }
+export function sayCount(n) { return n.toLocaleString('en-US') }//a count with commas, as American English writes a number, whatever the system's language
+
 export function sayCaptionSize(bytes, settings) {//a file's size as runs, as a caption under a thumbnail says it, in four digits or fewer, and the unit drawn small while settings.font.capitals is on, like 117 MB
 	if (!settings.font.capitals) return [saySize4(bytes)]
 	return _markUnit(saySize4(bytes))

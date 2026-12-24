@@ -8,7 +8,7 @@ import {inventoryTake} from '../brass/inventory.js'
 import {diskAppend} from '../brass/disk.js'
 import {log, logTrouble} from '../brass/log.js'
 import {brandStem} from './brand.js'
-import {forwardize} from './library.js'
+import {forwardize, sayCount} from './library.js'
 import {fileTypes} from './fileTypes.js'
 
 //kept here so it outlives the panel; one at a time
@@ -26,7 +26,6 @@ let inventoryBegan = 0
 export function inventoryCountsNone() { return {folders: 0, files: 0, bytes: 0, size: 0, read: 0, path: '', stopped: false} }
 export function inventorySince() { return Date.now() - inventoryBegan }
 
-export function sayCount(n) { return n.toLocaleString('en-US') }//with commas, as American English writes a number, whatever the system's language
 export function sayRate(count, time, say) {//the average over the whole run, not the speed of the moment; blank past the largest exact whole number, which saySize4 refuses
 	let n = Math.floor(count / time * Time.hour)
 	return hasInt(n) ? ` (${say(n)}/hr)` : ''

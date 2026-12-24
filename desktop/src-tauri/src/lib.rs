@@ -74,7 +74,7 @@ pub fn run() {
 		.manage(open::OpenFiles::default())//and the paths the operating system handed fuji, waiting for the page to be built and ask for them
 		.manage(media::Players::default())//and the media library's players, one per window, for the window that closes mid-play to be rid of
 		.manage(inventory::Inventories::default())//and the inventories under way, so the page can ask how one is going and tell it to stop
-		.manage(index::Indexes::default())//and the indexes open, each with the update over it, so the page can ask how one is going and tell it to stop
+		.manage(index::Indexes::default())//and the indexes open, each with the update over it, so plastic can ask how one is going and tell it to stop
 		.invoke_handler(//the complete list of what javascript may invoke; a name absent here cannot be called at all
 			tauri::generate_handler![
 				disk::disk_readdir, //functions we've written in disk.rs

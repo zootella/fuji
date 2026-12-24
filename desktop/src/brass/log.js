@@ -7,7 +7,7 @@ import {forwardize} from '../plastic/library.js'
 import {brandStem} from '../plastic/brand.js'
 
 /*
-Fuji's log: every line the page or Rust chose to keep, in one text file per run, written when fuji exits. Off unless log.record in fuji.toml says otherwise, and off at the factory: this is for answering a question about a run, not for running the app. Turn it on, use fuji, quit, and the file is in fuji-temp under the home folder, named for the moment the run began.
+Fuji's log: every line the page or Rust chose to keep, in one text file per run, written when fuji exits. Off unless log.record in fuji.toml says otherwise, and off at the factory: this is for answering a question about a run, not for running the app. Turn it on, use fuji, quit, and the file is in fuji-temp under the home folder, named for the moment the run began. In a development build Rust also prints each line to the terminal as it receives it, so a run can be read while it is under way.
 
 It exists because console.log cannot get over any of five fences, and a file gets over all of them.
 

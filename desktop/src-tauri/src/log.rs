@@ -44,8 +44,8 @@ pub fn log(text: &str) {
 	log.text.push_str(&line);
 }
 
-//in a development build, each line also goes to the terminal as it arrives, so whoever started fuji from a terminal, a person or a Claude session, reads a run while it is under way rather than after it; a pipe and never the disk, so the rule that nothing writes to the disk during a session still holds, and a release build has no terminal and prints nothing
-fn echo(lines: &str) { if cfg!(debug_assertions) { eprint!("{lines}") } }
+//in a development build, each line also goes to the terminal as it arrives, so whoever started fuji from a terminal, a person or a Claude session, reads a run while it is under way rather than after it. The line goes down a pipe and never to the disk, so the rule that nothing writes to the disk during a session still holds, and a release build prints nothing. write_all and not eprint, which panics when the terminal has gone, and would do it here under the log's own lock
+fn echo(lines: &str) { if cfg!(debug_assertions) { let _ = std::io::Write::write_all(&mut std::io::stderr(), lines.as_bytes()); } }
 
 /// Put every panic's place in the log, when the log is recording, then let the default hook print it as before; run calls this first, so it covers every thread from then on. payload_as_str is stable since rust 1.91, and rust-toolchain.toml pins every build above that
 pub fn log_panics() {
